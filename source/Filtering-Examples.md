@@ -36,7 +36,7 @@ increases on the C grid.
 
 ## ERA5: 10 m winds
 
-After [building FlowSieve](Building-this-code.md) and
+After [building FlowSieve-Fortran](Building-this-code.md) and
 [preparing the runtime](Running.md#prepare-the-runtime), put the
 [ERA5 record](Running.md#era5-test-global-10-m-winds) with `u10` and `v10`
 in `tests/ERA5_test/INPUT/ERA5_test.nc`. From the repository root:

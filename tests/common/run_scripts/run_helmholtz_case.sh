@@ -11,7 +11,7 @@ scripts="$source_dir/python_scripts_for_diagnostics_input_preparation_and_plotti
 plotter="$scripts/$3"
 shift 3
 exe=${FLOWSEIVE_EXE:-"$tests_dir/../build/FlowSieve_Fortran/FlowSieve_Fortran"}
-[[ -x "$exe" ]] || { echo "Build FlowSieve first: missing $exe" >&2; exit 1; }
+[[ -x "$exe" ]] || { echo "Build FlowSieve-Fortran first: missing $exe" >&2; exit 1; }
 [[ $# -le 1 ]] || { echo "Choose one mode or --all" >&2; exit 2; }
 
 default=--a-to-a

@@ -1,8 +1,8 @@
 # Spatial coarse-graining
 
 How can we separate a broad ocean current from the smaller eddies it
-carries without introducing artificial convergence or rotation? FlowSieve
-Fortran approximates [Aluie's spherical vector convolution](https://doi.org/10.1007/s13137-019-0123-9).
+carries without introducing artificial convergence or rotation? FlowSieve-Fortran
+approximates [Aluie's spherical vector convolution](https://doi.org/10.1007/s13137-019-0123-9).
 The filter attenuates small-scale variations while retaining the original
 grid resolution.
 
@@ -37,7 +37,7 @@ that artifact and physical energy transfer between scales.
 
 East and north vary with position on the sphere. Filtering these two
 components as independent scalars generally gives a different result
-from the spherical vector filter. Instead, FlowSieve solves for two scalar
+from the spherical vector filter. Instead, FlowSieve-Fortran solves for two scalar
 fields: the velocity potential
 {math}`\phi` and streamfunction {math}`\psi`. With the
 [solver's sign convention](About-this-code.md#helmholtz-solvers-and-differentiation-operators),

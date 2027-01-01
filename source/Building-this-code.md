@@ -1,4 +1,4 @@
-# Build FlowSieve
+# Build FlowSieve-Fortran
 
 The build creates one MPI executable. The grid, variables, solver and
 interpolation orders are runtime choices: changing the
@@ -9,8 +9,8 @@ interpolation orders are runtime choices: changing the
 Set `REPOSITORY_URL` to the clone URL of the repository or your fork.
 
 ```bash
-git clone --recurse-submodules "$REPOSITORY_URL" FlowSieve_Fortran
-cd FlowSieve_Fortran
+git clone --recurse-submodules "$REPOSITORY_URL" FlowSieve-Fortran
+cd FlowSieve-Fortran
 ```
 
 For an existing checkout missing `tools/mkmf/bin/mkmf`, run
@@ -92,12 +92,12 @@ Start in a fresh C6 Bash login shell outside Conda. These versions come
 from the C6 branch of [SHiELD's Intel environment](https://github.com/NOAA-GFDL/SHiELD_build/blob/main/site/environment.intel.sh).
 Use the Cray wrapper `ftn` for both compilation and linking, not `mpiifx`.
 The template uses `-O3` with `-fp-model source` and leaves default real sizes
-alone because FlowSieve sets its own kinds.
+alone because FlowSieve-Fortran sets its own kinds.
 
 #### Build PETSc on Gaea C6
 
 Skip this step if you already have a compatible real, double-precision
-PETSc with Fortran bindings. Otherwise, start at the FlowSieve repository
+PETSc with Fortran bindings. Otherwise, start at the FlowSieve-Fortran repository
 root. Use the same module setup as `build_in_gaea.sh` and the Gaea test
 runner, including the Genoa CPU target, Intel Classic, Cray MPICH, HDF5,
 NetCDF and huge pages. The Cray wrappers are `cc`, `CC` and `ftn`.
@@ -111,8 +111,8 @@ ftn --version
 
 Use a PETSc source tree **separate from the installation prefix**. If you
 already have the sources, skip the clone and adjust `petsc_src`. The
-subshell clears FlowSieve's PETSc settings during configuration and
-returns you to the FlowSieve directory after installation.
+subshell clears FlowSieve-Fortran's PETSc settings during configuration and
+returns you to the FlowSieve-Fortran directory after installation.
 
 ```bash
 petsc_src="$HOME/src/petsc"
@@ -138,11 +138,12 @@ git clone --branch release --depth 1 https://gitlab.com/petsc/petsc.git "$petsc_
 The shared setup unloads `cray-libsci`. If configure cannot find BLAS/LAPACK
 and you want to use LibSci, remove `module unload cray-libsci` from
 `config/gaea-c6-env.sh`, load `cray-libsci` there and repeat the setup and
-build so PETSc, FlowSieve and the tests all use the same libraries.
+build so PETSc, FlowSieve-Fortran and the tests all use the same libraries.
 See the [PETSc installation guide](https://petsc.org/release/install/install/)
 for other BLAS/LAPACK options.
 
-#### Build FlowSieve on Gaea C6
+(build-flowsieve-on-gaea-c6)=
+#### Build FlowSieve-Fortran on Gaea C6
 
 After a successful installation, point `PETSC_DIR` at the **installed**
 prefix, not the source tree. For an existing installation, substitute its

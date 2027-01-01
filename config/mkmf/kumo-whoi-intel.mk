@@ -1,4 +1,4 @@
-# mkmf template for FlowSieve Fortran on the KUMO WHOI Intel environment.
+# mkmf template for FlowSieve-Fortran on the KUMO WHOI Intel environment.
 
 FC = mpiifx
 LD = mpiifx

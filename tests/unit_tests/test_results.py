@@ -118,7 +118,12 @@ class ResultsTest(unittest.TestCase):
         with ZipFile(archive) as z:
             self.assertIn(b"PASS", z.read("checks.out"))
             data = {key: z.read(key) for key in z.namelist()}
-        self.assertIn(layout, (dest / "README.md").read_text())
+        readme = (dest / "README.md").read_text()
+        self.assertIn(layout, readme)
+        self.assertTrue(readme.startswith("# FlowSieve-Fortran · "))
+        self.assertIn("modified Fortran implementation", readme)
+        self.assertIn("https://github.com/husseinaluie/FlowSieve", readme)
+        self.assertEqual(data["README.md"].decode(), readme)
         if self.run_dir.name.startswith("stellar-"):
             # Archived Stellar runs did not record the launcher.
             meta = json.loads(data["run.json"])

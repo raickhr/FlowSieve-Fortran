@@ -1,4 +1,4 @@
-# Slurm production runs on Gaea C6 and Stellar AMD
+# FlowSieve-Fortran: Slurm production runs on Gaea C6 and Stellar AMD
 
 From the repository root, prepare the [four NetCDF inputs](README.md)
 and [test environment](https://newcoarsegraining.readthedocs.io/en/latest/Running.html#prepare-the-runtime) once.

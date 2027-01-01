@@ -7,7 +7,7 @@ set -eo pipefail
 if [[ -f "$(dirname "$0")/../config/gaea-c6-env.sh" ]]; then
     cd "$(dirname "$0")/.."
 elif [[ ! -f config/gaea-c6-env.sh ]]; then
-    echo "Submit from the FlowSieve repository root." >&2
+    echo "Submit from the FlowSieve-Fortran repository root." >&2
     exit 1
 fi
 

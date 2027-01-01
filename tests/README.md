@@ -1,4 +1,9 @@
-# Helmholtz and filtering tests
+# FlowSieve-Fortran: Helmholtz and filtering tests
+
+FlowSieve-Fortran is a modified Fortran implementation of the original
+[FlowSieve](https://github.com/husseinaluie/FlowSieve) code by Benjamin A. Storer and Hussein Aluie.
+The modifications include a PETSc-based Helmholtz solver and support for
+collocated A grids and staggered C grids.
 
 Each production case has a shared `INPUT/` directory, two launchers in
 `run_scripts/`, and Python tools in
@@ -227,7 +232,7 @@ a rising percentage need not imply a larger absolute error.
 
 ## Running the production suite
 
-After [building FlowSieve](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html) and
+After [building FlowSieve-Fortran](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html) and
 [preparing Conda and MPI](https://newcoarsegraining.readthedocs.io/en/latest/Running.html#prepare-the-runtime), place
 the four local NetCDF inputs in the paths above. From the repository root,
 choose the runner matching your build:

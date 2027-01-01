@@ -1,4 +1,4 @@
-# Run FlowSieve
+# Run FlowSieve-Fortran
 
 Start at the repository root after [building the executable](Building-this-code.md).
 The analytical case generates its own input. ERA5, GLORYS, ROMS and MOM6 need local
@@ -112,7 +112,7 @@ reference and omits the four external datasets.
 ```
 
 For output checks and combined CSVs, choose the runner for your build.
-None of these scripts recompiles FlowSieve.
+None of these scripts recompiles FlowSieve-Fortran.
 
 | Command | MPI ranks |
 | --- | --- |

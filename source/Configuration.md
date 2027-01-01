@@ -2,7 +2,7 @@
 
 The executable reads Fortran namelists from **standard input**. The file
 name is conventional; launch with `mpirun -n 2 "$exe" < flowsieve.in`
-from the case directory. See [Run FlowSieve](Running.md) for the full setup.
+from the case directory. See [Run FlowSieve-Fortran](Running.md) for the full setup.
 
 Start with the closest working file:
 

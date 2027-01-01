@@ -1,4 +1,4 @@
-# FlowSieve Fortran
+# FlowSieve-Fortran
 
 [Documentation](https://newcoarsegraining.readthedocs.io/en/latest/) ·
 [Scientific report](https://newcoarsegraining.readthedocs.io/en/latest/stellar/FlowSieve-Stellar.html) ·
@@ -6,7 +6,13 @@
 [Solver equations](https://newcoarsegraining.readthedocs.io/en/latest/About-this-code.html#helmholtz-solvers-and-differentiation-operators) ·
 [Namelist reference](https://newcoarsegraining.readthedocs.io/en/latest/Configuration.html)
 
-FlowSieve Fortran filters ocean currents and atmospheric winds on the
+FlowSieve-Fortran is a modified Fortran implementation of the original
+[FlowSieve](https://github.com/husseinaluie/FlowSieve) code by Benjamin A. Storer and Hussein Aluie.
+The modifications include a PETSc-based Helmholtz solver and support for
+collocated A grids and staggered C grids.
+The original code is licensed under [OSL-3.0](https://github.com/husseinaluie/FlowSieve/blob/master/licence.md).
+
+The code filters ocean currents and atmospheric winds on the
 sphere. Its goal is **vector filtering that commutes with spatial
 derivatives**: the divergence of a filtered velocity should equal the
 filtered divergence, and the same should hold for vertical curl. For
@@ -18,7 +24,7 @@ East and north point in different directions at different locations on a
 sphere. Averaging the two velocity components as independent scalars
 ignores this geometry and can introduce spurious divergence or curl.
 Following [Aluie (2019)](https://doi.org/10.1007/s13137-019-0123-9),
-FlowSieve Fortran instead uses a **Helmholtz decomposition** to implement
+FlowSieve-Fortran instead uses a **Helmholtz decomposition** to implement
 the vector filter:
 
 1. **Decompose** the horizontal velocity into a curl-free part described
@@ -37,7 +43,7 @@ residual and compare it with filtering the two velocity components directly.
 
 ## Grids and solvers
 
-FlowSieve reads NetCDF fields on global and regional latitude–longitude
+FlowSieve-Fortran reads NetCDF fields on global and regional latitude–longitude
 grids. The solver uses MPI and PETSc and supports four grid configurations:
 
 | Input → output | Method |
@@ -71,7 +77,7 @@ Export [installation overrides](https://newcoarsegraining.readthedocs.io/en/late
 before building and running. No edits to the templates are needed.
 
 On Gaea C6, [build PETSc](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html#build-petsc-on-gaea-c6)
-with the same Cray modules before building FlowSieve. Before the first
+with the same Cray modules before building FlowSieve-Fortran. Before the first
 test job, run [the Miniforge setup](scripts/setup_gaea_conda.sh) on the
 login node to install `mpiNetCDF`.
 

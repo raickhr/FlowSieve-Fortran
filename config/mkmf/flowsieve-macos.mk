@@ -1,4 +1,4 @@
-# mkmf template for FlowSieve Fortran on macOS with Homebrew GNU Fortran,
+# mkmf template for FlowSieve-Fortran on macOS with Homebrew GNU Fortran,
 # Open MPI, NetCDF-Fortran, and PETSc.
 #
 # Override these variables when Homebrew is installed in a non-default

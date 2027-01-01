@@ -1,4 +1,4 @@
-! Runtime configuration type and namelist reader for FlowSieve Fortran.
+! Runtime configuration type and namelist reader for FlowSieve-Fortran.
 module configurationMod
     use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     use kinds

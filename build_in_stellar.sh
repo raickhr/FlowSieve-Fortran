@@ -16,4 +16,4 @@ command -v mpif90
 make clean
 make -j4 MKMF_TEMPLATE=config/mkmf/flowsieve-stellar-amd.mk
 test -x build/FlowSieve_Fortran/FlowSieve_Fortran
-echo "Built FlowSieve. Submit with sbatch tests/run_all_tests_stellar.sh or run ./tests/run_all_tests_stellar.sh inside an allocation."
+echo "Built FlowSieve-Fortran. Submit with sbatch tests/run_all_tests_stellar.sh or run ./tests/run_all_tests_stellar.sh inside an allocation."

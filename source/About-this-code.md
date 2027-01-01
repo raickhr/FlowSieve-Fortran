@@ -1,7 +1,7 @@
 # Program workflow
 
 The [spherical vector filter](About-Coarse-Graining.md) needs two scalar
-potentials for each horizontal velocity field. FlowSieve can solve for
+potentials for each horizontal velocity field. FlowSieve-Fortran can solve for
 them and filter them in one MPI job, or read a saved decomposition to
 filter at additional scales. Rank zero handles NetCDF I/O. PETSc distributes
 each Helmholtz problem across ranks; the filter distributes latitude bands.

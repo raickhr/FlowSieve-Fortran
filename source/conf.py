@@ -5,9 +5,9 @@ from shutil import copyfile, copytree
 
 # -- Project information -----------------------------------------------------
 
-project = 'FlowSieve Fortran'
-copyright = '2025–2026, FlowSieve contributors'
-author = 'FlowSieve contributors'
+project = 'FlowSieve-Fortran'
+copyright = '2025–2026, FlowSieve-Fortran contributors'
+author = 'FlowSieve-Fortran contributors'
 release = '0.0.0'
 
 # -- General configuration ---------------------------------------------------

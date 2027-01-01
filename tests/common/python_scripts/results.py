@@ -267,7 +267,11 @@ def report(data):
         if interior else
         "Regional RMS includes coastal ocean and excludes land and the outermost grid ring."
     )
-    lines = [f"# FlowSieve · {machine} · {meta['run']}", "",
+    lines = [f"# FlowSieve-Fortran · {machine} · {meta['run']}", "",
+             "FlowSieve-Fortran is a modified Fortran implementation of the original "
+             "[FlowSieve](https://github.com/husseinaluie/FlowSieve) code by Benjamin A. Storer and Hussein Aluie. "
+             "The modifications include a PETSc-based Helmholtz solver and support for "
+             "collocated A grids and staggered C grids.", "",
              f"Started {meta['started']} · {layout} · 1,500 km", "",
              f"16 Helmholtz launches (19 PETSc solves), {40 if with_curl else 34} Fortran filters "
              f"and {len(filters)+len(curls)} comparisons passed the run checks.",

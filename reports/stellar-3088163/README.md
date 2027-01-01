@@ -1,4 +1,9 @@
-# Stellar AMD: 1,500 km production results (job 3088163)
+# FlowSieve-Fortran · Stellar AMD: 1,500 km production results (job 3088163)
+
+FlowSieve-Fortran is a modified Fortran implementation of the original
+[FlowSieve](https://github.com/husseinaluie/FlowSieve) code by Benjamin A. Storer and Hussein Aluie.
+The modifications include a PETSc-based Helmholtz solver and support for
+collocated A grids and staggered C grids.
 
 30 December 2026, 04:44 UTC · 4 nodes × 96 MPI ranks · 1,500 km tanh filter
 

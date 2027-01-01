@@ -1,7 +1,12 @@
 Scientific report
 =================
 
-`FlowSieve Fortran: A Parallel Framework for Coarse-Graining Vector Fields on the Sphere <stellar/FlowSieve-Stellar.html>`_
+`FlowSieve-Fortran: A Parallel Framework for Coarse-Graining Vector Fields on the Sphere <stellar/FlowSieve-Stellar.html>`_
+
+FlowSieve-Fortran is a modified Fortran implementation of the original
+`FlowSieve <https://github.com/husseinaluie/FlowSieve>`_ code by Benjamin A. Storer and Hussein Aluie.
+The modifications include a PETSc-based Helmholtz solver and support for
+collocated A grids and staggered C grids.
 
 How closely does filtering commute with horizontal divergence and vertical
 curl on longitude–latitude grids? The report compares filtering Helmholtz

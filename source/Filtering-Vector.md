@@ -1,6 +1,6 @@
 # Filter horizontal velocity
 
-FlowSieve filters the Helmholtz potentials φ and ψ and reconstructs the
+FlowSieve-Fortran filters the Helmholtz potentials φ and ψ and reconstructs the
 horizontal velocity. This approximates the spherical convolution that
 [commutes with divergence and curl](About-Coarse-Graining.md#what-commutation-means)
 in the continuum. Discrete commutation is measured, not assumed.

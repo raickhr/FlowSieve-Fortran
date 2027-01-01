@@ -16,7 +16,7 @@ fi
 if [[ -f "$(dirname "$0")/../config/stellar-amd-env.sh" ]]; then
     cd "$(dirname "$0")/.."
 elif [[ ! -f config/stellar-amd-env.sh ]]; then
-    echo "Submit from the FlowSieve repository root." >&2
+    echo "Submit from the FlowSieve-Fortran repository root." >&2
     exit 1
 fi
 source config/slurm-ranks.sh

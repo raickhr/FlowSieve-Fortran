@@ -305,7 +305,7 @@ def generate_production_fixture(
 
     with Dataset(input_path, "w", format="NETCDF4") as ds:
         # The NetCDF-Fortran interface reports the coordinate dimensions in
-        # reverse order.  Define eta first so FlowSieve infers nx, ny.
+        # reverse order.  Define eta first so FlowSieve-Fortran infers nx, ny.
         ds.createDimension("eta", ny)
         ds.createDimension("xi", nx)
         ds.createDimension("s_rho", 1)

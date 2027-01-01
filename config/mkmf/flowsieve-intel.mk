@@ -1,4 +1,4 @@
-# mkmf template for FlowSieve Fortran on an Intel MPI/Fortran environment.
+# mkmf template for FlowSieve-Fortran on an Intel MPI/Fortran environment.
 #
 # External dependencies can be overridden on the make command line, e.g.
 #   make PETSC_DIR=/path/to/petsc NF_CONFIG=/path/to/nf-config

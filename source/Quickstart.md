@@ -10,8 +10,8 @@ check the velocity reconstruction first, then test whether filtering at
 Set `REPOSITORY_URL` to the clone URL of the repository or your fork.
 
 ```bash
-git clone --recurse-submodules "$REPOSITORY_URL" FlowSieve_Fortran
-cd FlowSieve_Fortran
+git clone --recurse-submodules "$REPOSITORY_URL" FlowSieve-Fortran
+cd FlowSieve-Fortran
 ```
 
 Use Bash from the repository root. Choose the build instructions for

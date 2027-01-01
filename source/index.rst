@@ -1,7 +1,14 @@
-FlowSieve Fortran
+FlowSieve-Fortran
 =================
 
-FlowSieve Fortran separates ocean currents and atmospheric winds by
+`FlowSieve-Fortran on GitHub <https://github.com/raickhr/FlowSieve-Fortran>`_
+
+FlowSieve-Fortran is a modified Fortran implementation of the original
+`FlowSieve <https://github.com/husseinaluie/FlowSieve>`_ code by Benjamin A. Storer and Hussein Aluie.
+The modifications include a PETSc-based Helmholtz solver and support for
+collocated A grids and staggered C grids.
+
+The code separates ocean currents and atmospheric winds by
 physical length scale on the sphere. The goal is to preserve **divergence
 and vertical curl**: taking either derivative after filtering velocity
 should give the same result as filtering that derivative directly.
@@ -32,7 +39,7 @@ Why filter potentials instead of velocity components?
 
 East and north change direction across the sphere. Averaging velocity
 components independently can therefore introduce divergence into a
-divergence-free current. FlowSieve approximates the spherical convolution of
+divergence-free current. FlowSieve-Fortran approximates the spherical convolution of
 `Aluie (2019) <https://doi.org/10.1007/s13137-019-0123-9>`_ in three steps:
 
 1. **Decompose** velocity into a curl-free part described by the velocity
@@ -89,3 +96,4 @@ Scientific references
 
    Configuration
    About-this-code
+   GitHub repository <https://github.com/raickhr/FlowSieve-Fortran>
