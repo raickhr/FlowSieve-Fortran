@@ -2,7 +2,7 @@
 
 30 December 2026, 04:44 UTC · 4 nodes × 96 MPI ranks · 1,500 km tanh filter
 
-[Open the full HTML report locally](paper/FlowSieve-Stellar.html)
+[Read the full HTML report](https://newcoarsegraining.readthedocs.io/en/latest/stellar/FlowSieve-Stellar.html)
 · [Manuscript and figures](paper/) · [Per-launch timings](timings.csv)
 
 16 Helmholtz launches (19 PETSc solves), 40 Fortran filters and 24 comparisons passed the run checks.

@@ -1,7 +1,7 @@
 # FlowSieve Fortran
 
 [Documentation](source/) ·
-[Scientific report](reports/stellar-3088163/paper/FlowSieve-Stellar.html) ·
+[Scientific report](https://newcoarsegraining.readthedocs.io/en/latest/stellar/FlowSieve-Stellar.html) ·
 [Vector filtering](source/About-Coarse-Graining.md) ·
 [Solver equations](source/About-this-code.md#helmholtz-solvers-and-differentiation-operators) ·
 [Namelist reference](source/Configuration.md)
@@ -118,7 +118,7 @@ and diameter overrides.
 
 ## Examples and results
 
-- [Open the full HTML report locally](reports/stellar-3088163/paper/FlowSieve-Stellar.html):
+- [Read the full HTML report](https://newcoarsegraining.readthedocs.io/en/latest/stellar/FlowSieve-Stellar.html):
   compare divergence and curl errors on A and C grids, inspect all 19
   Helmholtz reconstructions and review timings on four Stellar AMD nodes.
   [Report source and figures](reports/stellar-3088163/paper/).

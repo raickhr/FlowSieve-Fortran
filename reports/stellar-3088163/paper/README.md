@@ -2,7 +2,7 @@
 
 **FlowSieve contributors** · Prepared with OpenAI Codex (GPT-6.3 Astra)
 
-[HTML report (open locally)](FlowSieve-Stellar.html)
+[Read the HTML report](https://newcoarsegraining.readthedocs.io/en/latest/stellar/FlowSieve-Stellar.html)
 · [Results and CSVs](../README.md)
 
 To read the report offline, open `FlowSieve-Stellar.html` in a browser
