@@ -1,0 +1,81 @@
+! Reload the saved AtoA potentials. Run from this directory.
+&paths
+InputPath  = '../INPUT'
+OutputPath = './OUTPUT'
+/
+
+&grid
+grid_type = 'A'
+domain_type      = 'global'
+coordinate_units = 'degrees'
+longitude_name   = 'longitude'
+latitude_name    = 'latitude'
+/
+
+&fieldCounts
+num_of_files_to_read           = 1
+num_of_scalar2D_fields_to_read = 0
+num_of_scalar3D_fields_to_read = 0
+num_of_vector2D_fields_to_read = 1
+num_of_vector3D_fields_to_read = 0
+/
+
+&coordinates
+timevar_name       = 'valid_time'
+vertdim_name       = 'level'
+vertical_axis_type = 'none'
+/
+
+&operations
+do_land_fill = .true.
+do_helmholtz = .false.
+do_filtering = .true.
+verbose      = .true.
+/
+
+&solver
+output_grid = 'A'
+ncoarse_levels = 0
+/
+
+&runtime
+filter_kernel = 'tanh'
+filter_transition = 'auto'
+nfilter               = 1
+num_iti_laplace_smooth = 0
+/
+
+&fileList
+list_filenames = 'ERA5_test.nc'
+/
+
+&scalar2DList
+/
+
+&scalar3DList
+/
+
+&vector2DList
+list_vector2DX_fieldsNames = 'u10'
+list_vector2DY_fieldsNames = 'v10'
+vector2DX_xcoord_names = 'longitude'
+vector2DX_ycoord_names = 'latitude'
+vector2DX_zcoord_names = ''
+vector2DY_xcoord_names = 'longitude'
+vector2DY_ycoord_names = 'latitude'
+vector2DY_zcoord_names = ''
+/
+
+&vector3DList
+/
+
+&filterLenList
+list_filterLength = 1500
+/
+
+&fillList
+vector2DX_fill_method = 'zero'
+vector2DX_fill_value = 0.0
+vector2DY_fill_method = 'zero'
+vector2DY_fill_value = 0.0
+/

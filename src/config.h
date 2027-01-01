@@ -1,0 +1,3 @@
+#undef VERBOSE
+#undef HELMHOLTZ
+#undef GAUSSLANDSMOOTH

@@ -1,0 +1,52 @@
+! Scalar-only control. No Helmholtz solve, reload or velocity reconstruction.
+! U is the template; V, divergence and curl use separate scalar grids.
+&paths
+ InputPath = './OUTPUT'
+ OutputPath = './OUTPUT'
+/
+&grid
+ grid_type = 'A'
+ domain_type = 'global'
+ coordinate_units = 'degrees'
+ longitude_name = 'longitude'
+ latitude_name = 'latitude'
+/
+&fieldCounts
+ num_of_files_to_read = 1
+ num_of_scalar2D_fields_to_read = 1
+ num_of_scalar3D_fields_to_read = 0
+ num_of_vector2D_fields_to_read = 0
+ num_of_vector3D_fields_to_read = 0
+/
+&coordinates
+ timevar_name = 'time'
+ vertdim_name = 'level'
+ vertical_axis_type = 'none'
+/
+&operations
+ do_land_fill = .false. ! Fields already extended before differentiation.
+ do_helmholtz = .false.
+ do_filtering = .true.
+ verbose = .true.
+/
+&solver
+ output_grid = 'A'
+ ncoarse_levels = 0
+/
+&runtime
+ nfilter = 1
+ num_iti_laplace_smooth = 0
+ filter_kernel = 'tanh'
+ filter_transition = 'auto'
+/
+&fileList
+ list_filenames = 'components_u.nc'
+/
+&scalar2DList
+ list_scalar2D_fieldsNames = 'u'
+/
+&filterLenList
+ list_filterLength = 1500
+/
+&fillList
+/

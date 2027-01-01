@@ -1,0 +1,116 @@
+! Mixed-field syntax example, not a bundled data set or a validated regional solve.
+! For runnable cases see the analytical, ERA5 and ROMS test directories.
+&paths
+InputPath  = './input'
+OutputPath = 'output'
+/
+
+&grid
+grid_type        = 'A'
+domain_type      = 'regional'
+coordinate_units = 'degrees'
+longitude_name   = 'longitude'
+latitude_name    = 'latitude'
+/
+
+&fieldCounts
+num_of_files_to_read           = 1
+num_of_scalar2D_fields_to_read = 1
+num_of_scalar3D_fields_to_read = 1
+num_of_vector2D_fields_to_read = 1
+num_of_vector3D_fields_to_read = 1
+/
+
+&coordinates
+timevar_name       = 'ocean_time'
+vertdim_name       = 's_rho'
+vertical_axis_type = 'sigma'
+/
+
+&operations
+do_land_fill = .true.
+do_helmholtz = .true.
+do_filtering = .true.
+verbose      = .true.
+/
+
+&solver
+output_grid = 'A'
+solver_type    = 'mg'
+ncoarse_levels = 4
+max_iterations = 20000
+abs_tol        = 1d-15
+rel_tol        = 1d-12
+div_tol        = 1d8
+regularization = 0d0
+/
+
+&runtime
+nfilter                = 1
+num_iti_laplace_smooth = 10
+/
+
+&fileList
+list_filenames = 'ocean_avg.nc'
+/
+
+&scalar2DList
+list_scalar2D_fieldsNames = 'zeta'
+/
+
+&scalar3DList
+list_scalar3D_fieldsNames = 'temp'
+/
+
+&vector2DList
+list_vector2DX_fieldsNames = 'ubar_eastward'
+list_vector2DY_fieldsNames = 'vbar_northward'
+vector2DX_xcoord_names = 'longitude_u'
+vector2DX_ycoord_names = 'latitude_u'
+vector2DX_zcoord_names = ''
+vector2DY_xcoord_names = 'longitude_v'
+vector2DY_ycoord_names = 'latitude_v'
+vector2DY_zcoord_names = ''
+/
+
+&vector3DList
+list_vector3DX_fieldsNames = 'u_eastward'
+list_vector3DY_fieldsNames = 'v_northward'
+list_vector3DZ_fieldsNames = 'w'
+vector3DX_xcoord_names = 'longitude_u'
+vector3DX_ycoord_names = 'latitude_u'
+vector3DX_zcoord_names = 's_rho'
+vector3DY_xcoord_names = 'longitude_v'
+vector3DY_ycoord_names = 'latitude_v'
+vector3DY_zcoord_names = 's_rho'
+vector3DZ_xcoord_names = 'longitude'
+vector3DZ_ycoord_names = 'latitude'
+vector3DZ_zcoord_names = 's_w'  ! Metadata only: the reader still uses the common level count.
+/
+
+&coarseFactorList
+list_coarse_factor_levels = 8, 4, 2, 1
+/
+
+&filterLenList
+list_filterLength = 1000        ! Full filter length in kilometres.
+/
+
+! Horizontal velocities use zero on land before decomposition.
+! Select 'harmonic' per component for Laplace relaxation instead.
+&fillList
+scalar2D_fill_method = 'harmonic'
+scalar2D_fill_value = 0.0
+scalar3D_fill_method = 'harmonic'
+scalar3D_fill_value = 0.0
+vector2DX_fill_method = 'constant'
+vector2DX_fill_value = 0.0
+vector2DY_fill_method = 'constant'
+vector2DY_fill_value = 0.0
+vector3DX_fill_method = 'constant'
+vector3DX_fill_value = 0.0
+vector3DY_fill_method = 'constant'
+vector3DY_fill_value = 0.0
+vector3DZ_fill_method = 'constant'
+vector3DZ_fill_value = 0.0
+/

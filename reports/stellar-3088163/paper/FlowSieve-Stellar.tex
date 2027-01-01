@@ -1,0 +1,827 @@
+% Compile twice with pdflatex from this directory. No shell escape required.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,newtxtext,newtxmath,tgheros}
+\usepackage[letterpaper,top=0.88in,bottom=0.85in,left=0.85in,right=0.85in,headheight=15pt,headsep=14pt,footskip=25pt]{geometry}
+\usepackage{graphicx,booktabs,microtype,fancyhdr}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{163345}
+\definecolor{teal}{HTML}{006F6B}
+\definecolor{rust}{HTML}{B54C16}
+\definecolor{muted}{HTML}{435D69}
+\definecolor{fog}{HTML}{EEF4F5}
+\definecolor{gridline}{HTML}{BACED1}
+\hypersetup{pdftitle={FlowSieve Fortran: A Parallel Framework for Coarse-Graining Vector Fields on the Sphere},pdfauthor={FlowSieve contributors},pdfsubject={Preliminary report: commutation of spherical filtering with divergence and curl on A and C grids. Prepared with OpenAI Codex (GPT-6.3 Astra). Manual verification pending.},colorlinks=true,urlcolor=teal,linkcolor=teal,bookmarksnumbered=true}
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}FlowSieve Fortran \enspace / \enspace 30 December 2026}
+\fancyfoot[R]{\sffamily\footnotesize\color{muted}\thepage\enspace / \enspace 34}
+\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{.3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5.7pt}
+\setlength{\emergencystretch}{2em}
+\newcommand{\sect}[2]{\clearpage\pdfbookmark[1]{#1. #2}{s#1}\noindent{\color{teal}\sffamily\large\bfseries #1\quad}{\fontsize{21}{24}\selectfont\color{ink}#2}\par\vspace{3pt}}
+\newcommand{\subhead}[1]{\par\addvspace{8pt}{\sffamily\bfseries\color{teal}#1}\par\nobreak\vspace{-3pt}}
+\newcommand{\legendtext}[1]{\par{\sffamily\fontsize{9.35}{11.5}\selectfont\color{muted}#1\par}}
+\newcommand{\tabstart}{\begingroup\sffamily\fontsize{9.2}{11.4}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.30}}
+\newcommand{\tabend}{\endgroup\par}
+\newcommand{\uvec}{\mathbf{u}}
+\newcommand{\overbar}[1]{\overline{#1}}
+\linespread{1.065}
+% Labels are vector overlays. Positions use fractional image coordinates,
+% measured rightward and upward from the bottom left of the source image.
+\tikzset{paneltag/.style={anchor=north west,fill=black,text=white,
+  inner sep=0pt,outer sep=0pt,minimum size=10.6pt,text height=5.8pt,
+  text depth=1.6pt,font=\sffamily\bfseries\fontsize{8.3}{9}\selectfont}}
+\newcommand{\panelimage}[3]{%
+  \begin{tikzpicture}
+    \node[anchor=south west,inner sep=0pt,outer sep=0pt] (plot) at (0,0)
+      {\includegraphics[width=#1\linewidth]{#2}};
+    \begin{scope}[x={(plot.south east)},y={(plot.north west)},overlay]
+      \foreach \px/\py/\pid in {#3}{\node[paneltag] at (\px,\py) {\pid};}
+    \end{scope}
+  \end{tikzpicture}}
+\begin{document}
+\color{ink}
+\raggedbottom
+
+% -------- Section 1 --------
+\pdfbookmark[1]{Overview}{s1}
+\begingroup\setlength{\parskip}{5pt}
+{\raggedright\fontsize{24}{26}\selectfont FlowSieve Fortran: A Parallel Framework\\for Coarse-Graining Vector Fields on the Sphere\par}
+{\raggedright\large\sffamily\color{muted}Towards a vector filter that commutes with spatial derivatives\\Divergence and curl tests on longitude--latitude A and C grids\par}
+{\sffamily\bfseries\color{teal}FlowSieve contributors\enspace\textcolor{muted}{\normalfont\sffamily\small\textperiodcentered\enspace Prepared with OpenAI Codex (GPT-6.3 Astra)}\par}\vspace{3pt}
+{\leftskip=12pt\rightskip=8pt\small \textbf{Abstract.} FlowSieve Fortran implements a discrete approximation to Aluie's generalized spherical convolution~[\hyperlink{ref1}{1}]. It filters the two Helmholtz potentials in parallel, following the FlowSieve vector filtering method~[\hyperlink{ref2}{2}]. We measure how closely filtering commutes with horizontal divergence and vertical curl on collocated A grids and staggered C grids using ERA5 winds and GLORYS, ROMS and MOM6 currents. At 1,500 km, filtering Helmholtz potentials instead of velocity components reduced relative RMS commutation error in 9 of 10 divergence tests and all 10 curl tests. Across all 10 field-grid pairs, the median reduction was 99.4\% for divergence and 95.9\% for curl. Only near-surface ROMS divergence on the C grid showed an increase, from 1.06\% to 4.48\%.\par}
+\subhead{1 ~ From spherical convolution to FlowSieve Fortran}
+Does a broad ocean current supply kinetic energy to the smaller eddies it carries, or do the eddies feed the current? To study that exchange, we use coarse-graining to separate motions by scale~[\hyperlink{ref8}{8}]. A filter of diameter $\ell$ smooths the velocity field, leaving a large-scale flow $\overbar{\uvec}_\ell$ and a residual $\uvec-\overbar{\uvec}_\ell$. The challenge is to separate the scales without introducing artificial convergence or rotation.\par
+Consider a current with zero horizontal divergence. If filtering commutes with divergence, the filtered current also has zero divergence. On a sphere, averaging eastward and northward velocities separately can violate this constraint because the local basis varies from point to point~[\hyperlink{ref3}{3}]. Aluie~[\hyperlink{ref1}{1}] defined a spherical vector convolution that commutes with both divergence and curl. Following Storer and Aluie~[\hyperlink{ref2}{2}], FlowSieve Fortran approximates this convolution by filtering the velocity potential and streamfunction, then reconstructing the current.\par
+\subhead{1.1 ~ What changes on a grid?}
+Exact commutation on the full sphere does not guarantee exact commutation on a grid. The filter uses weighted sums and the derivatives use finite differences. The sampling locations also differ: an A grid stores both velocity components together, whereas a C grid stores them on different cell faces~[\hyperlink{ref4}{4}].\par
+We quantify the discrepancy on each grid by comparing two calculations. We first differentiate the velocity and filter the resulting divergence or vertical curl. We then reverse the order, filtering the velocity before taking the same derivative.\par
+\subhead{1.2 ~ Separating reconstruction from filtering}
+The potential method introduces a step that component-wise filtering does not require: fitting a velocity potential and a streamfunction to the input. We test that fit separately by reconstructing the unfiltered velocity and checking the divergence of its rotational part and the curl of its gradient part.\par
+A spherical harmonic provides a controlled test without coastlines. The wind and ocean records then let us examine global and regional domains, coastal masks and transfers between grids. Each comparison uses the same 1,500 km filter diameter and the same scoring region for both methods.\par
+\vfill
+\begingroup
+\setlength{\fboxsep}{7pt}%
+\noindent\colorbox{fog}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+  \raggedright\sffamily\fontsize{9.35}{11.5}\selectfont\color{ink}%
+  \textbf{Disclaimer.} Manual review of the numerical results, text and figures is ongoing. Verify the findings independently before use. No responsibility is accepted for the consequences of using this report. When reporting a suspected error, cite the page, equation, table or figure.}}\par
+\endgroup
+
+
+\endgroup
+\sect{1.3}{Why commutation matters for flow budgets}
+Consider a patch of ocean that loses water through its boundary. After coarse-graining, the change in water stored in the patch should still agree with the net transport across its boundary. Commutation is what lets us write that balance using the filtered transport~[\hyperlink{ref1}{1}].\par
+\subhead{Mass continuity and vorticity}
+Let $h$ be layer thickness and $\mathbf{F}=h\uvec$ the horizontal volume transport per unit width. For a layer with no sources or sinks, applying a fixed, time-independent filter gives\par
+\[
+\partial_t h+\nabla_s\cdot\mathbf{F}=0\quad\Longrightarrow\quad\partial_t\overbar{h}_\ell+\nabla_s\cdot\overbar{\mathbf{F}}_\ell=-e_{\mathrm{div}}(\mathbf{F}).
+\]
+Here the error is the filtered divergence minus the divergence of the filtered transport, as in Equation (6). If it vanishes, the filtered balance has no artificial source or sink. The quantity to filter is the full transport: multiplying filtered thickness by filtered velocity generally misses their spatial covariance.\par
+The same principle applies to rotation. If filtering commutes with vertical curl, the vorticity inferred from the filtered current equals the filtered vorticity of the original current. In particular, an irrotational flow remains irrotational~[\hyperlink{ref1}{1}].\par
+\subhead{Pressure work and kinetic energy}
+Consider a horizontally divergence-free flow of constant density $\rho$ on a closed sphere. If filtering commutes with the pressure gradient, the pressure work per unit mass is\par
+\[
+-\overbar{\uvec}_\ell\cdot\nabla_s\!\left(\frac{\overbar{p}_\ell}{\rho}\right)=-\nabla_s\cdot\!\left(\frac{\overbar{p}_\ell}{\rho}\,\overbar{\uvec}_\ell\right)+\frac{\overbar{p}_\ell}{\rho}\,\nabla_s\cdot\overbar{\uvec}_\ell.
+\]
+The first term redistributes energy and integrates to zero over the sphere. With exact divergence commutation, the second term vanishes pointwise. Otherwise it equals $-(\overbar{p}_\ell/\rho)\,e_{\mathrm{div}}(\uvec)$ and can look like local energy production or loss. This example does not assume that the observed winds or ocean layers are horizontally divergence-free.\par
+\subhead{Physical transfer between scales}
+The kinetic energy of the filtered velocity, $|\overbar{\uvec}_\ell|^2/2$, generally differs from the filtered kinetic energy, $\overbar{|\uvec|^2}_\ell/2$. Two opposing currents can nearly cancel in a velocity average even though both carry energy.\par
+Following the coarse-grained energy balance~[\hyperlink{ref8}{8}], assume compatible vector and tensor filters~[\hyperlink{ref1}{1}]. For incompressible flow, the subfilter stress and the rate of energy transfer per unit mass are\par
+\[
+\boldsymbol{\tau}_\ell=\overbar{\uvec\otimes\uvec}_\ell-\overbar{\uvec}_\ell\otimes\overbar{\uvec}_\ell,\qquad \Pi_\ell=-\boldsymbol{\tau}_\ell:\nabla_s\overbar{\uvec}_\ell.
+\]
+The outer product forms the momentum flux per unit density. The colon sums products of corresponding tensor components. A positive $\Pi_\ell$ removes energy from the resolved motion and adds it to the smaller scales. The two contributions cancel in the combined budget. A negative value reverses the transfer. Conservation therefore does not require energy at each scale to remain constant.\par
+\textbf{Scope of the tests.} We measure divergence and curl commutation, not energy conservation. Closing an energy budget also requires consistent momentum fluxes, boundary terms, forcing and dissipation.\par
+
+% -------- Section 2 --------
+\sect{2}{Why spherical convolution commutes}
+Let $\uvec$ be a smooth tangential velocity on a sphere of radius \textit{R}. Here $\nabla_s$ denotes the surface gradient and $\hat{\mathbf r}$ the outward radial unit vector. An overbar with subscript $\ell$ denotes filtering at diameter $\ell$. For a scalar $q$,
+\begin{equation}
+\overbar{q}_\ell(x)=\frac{\int_{\mathbb S^2_R}G_\ell(d(x,y))\,q(y)\,\mathrm dA_y}{\int_{\mathbb S^2_R}G_\ell(d(x,y))\,\mathrm dA_y}.
+\end{equation}
+Here \textit{d} is great-circle distance and both integrals cover the sphere. The kernel $G_\ell$ is zonal: it depends on separation, not on the location or orientation of the pair. Its integral is independent of the target. For this class of kernels, Aluie~[\hyperlink{ref1}{1}, Proposition 1] proved the commutation identities used below.\par
+\subhead{2.1 ~ Aluie's vector filter in terms of scalar potentials}
+For a general vector field on the sphere, Aluie~[\hyperlink{ref1}{1}, Proposition 2] expresses the vector convolution in terms of three scalar convolutions: one for the radial component and one for each of the two potentials describing the tangential field. Here the velocity is horizontal, so its radial component vanishes. The Helmholtz decomposition of this tangential field uses a velocity potential $\phi$ and a streamfunction $\psi$, each determined up to a constant. Define the clockwise rotation \textit{J} of a tangent vector $a$ by $Ja=a\times\hat{\mathbf r}$. With the sign convention used by FlowSieve Fortran,
+\begin{equation}
+\uvec=-\nabla_s\phi+J\nabla_s\psi,\qquad \overbar{\uvec}_\ell=-\nabla_s\overbar{\phi}_\ell+J\nabla_s\overbar{\psi}_\ell.
+\end{equation}
+The gradient is curl-free and the rotated gradient is divergence-free. Thus $\nabla_s\cdot\uvec=-\Delta_s\phi$ and $\hat{\mathbf r}\cdot(\nabla_s\times\uvec)=-\Delta_s\psi$, where $\Delta_s$ is the Laplace--Beltrami operator.\par
+\subhead{2.2 ~ Divergence and vertical curl}
+For a spherical harmonic of degree \textit{n} and order \textit{m}, the scalar filter multiplies each coefficient by a factor $g_n$ independent of \textit{m}. The spherical Laplacian multiplies it by $-n(n+1)/R^2$. The two spectral multipliers commute~[\hyperlink{ref1}{1}]. Applying this observation to Eq. 2 gives
+\begin{equation}
+\begin{aligned}
+\text{Horizontal divergence:}\quad &
+\nabla_s\cdot\overbar{\uvec}_\ell
+  &&= -\Delta_s\overbar{\phi}_\ell
+  &&= \overbar{\nabla_s\cdot\uvec}_\ell,\\[5pt]
+\text{Vertical curl:}\quad &
+\hat{\mathbf r}\cdot\bigl(\nabla_s\times\overbar{\uvec}_\ell\bigr)
+  &&= -\Delta_s\overbar{\psi}_\ell
+  &&= \overbar{\hat{\mathbf r}\cdot(\nabla_s\times\uvec)}_\ell.
+\end{aligned}
+\end{equation}
+Equation 2 defines the continuum filter. Equation 3 gives the identities we test. FlowSieve Fortran fits $\phi$ and $\psi$ once, convolves each with the same scalar kernel and reconstructs velocity~[\hyperlink{ref1}{1}, \hyperlink{ref2}{2}]. It uses spatial quadrature rather than spherical harmonic transforms. Filtering eastward and northward velocities separately serves as the control~[\hyperlink{ref3}{3}].\par
+\subhead{2.3 ~ What changes on a numerical grid}
+For a fixed zonal kernel, the denominator in Equation 1 is constant on the full sphere~[\hyperlink{ref1}{1}]. A fixed radial cutoff preserves this symmetry. In Equation 5, however, the sum of the weights can vary with the target because the grid samples the kernel unevenly or a regional boundary clips its support. Normalizing each sum preserves constants but does not ensure commutation.\par
+\subhead{2.4 ~ What the discrete test measures}
+If the velocity fit is exact and the discrete cross terms vanish, the divergence test measures whether filtering commutes with the discrete Laplacian on $\phi$. The curl test does the same for $\psi$. On a C grid these potentials occupy different locations, so the two errors need not track each other.\par
+
+% -------- Section 3 --------
+\sect{3}{Testing the implementation on A and C grids}
+We test five geophysical fields on longitude--latitude grids using the Arakawa A and C layouts~[\hyperlink{ref4}{4}]. The A grid stores both velocities at centers. The C grid stores normal velocities on faces, $\phi$ at centers and $\psi$ at corners~[\hyperlink{ref5}{5}, \hyperlink{ref6}{6}]. A manufactured field tests both layouts.\par
+\legendtext{\textbf{Table 1.} Inputs and kernel settings. Sizes count computational centers, not duplicated seam faces. The transition width s and cutoff $r_{c}$ are in kilometres.}
+\tabstart
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\color{teal}\bfseries Dataset & \color{teal}\bfseries Velocity & \color{teal}\bfseries Centers & \color{teal}\bfseries Domain & \color{teal}\bfseries s & \color{teal}\bfseries $r_{c}$ & \color{teal}\bfseries Levels \\
+\midrule
+Analytical & Manufactured & 256 $\times$ 128 & Global & 157.574 & 1380.30 & 3 \\
+ERA5 & 10 m wind & 1,440 $\times$ 721 & Global & 27.794 & 861.18 & 3 \\
+ROMS & BT and $\sigma$ layer & 2,599 $\times$ 599 & Regional & 6.942 & 777.77 & 4 \\
+MOM6 & Surface & 4,608 $\times$ 3,072 & Regional & 1.154 & 754.62 & 4 \\
+GLORYS & Surface & 4,320 $\times$ 2,161 & Global & 9.265 & 787.06 & 4 \\
+\bottomrule
+\end{tabular*}\tabend
+\legendtext{Levels are multigrid levels, not vertical samples. GLORYS includes 120 zero-extended southern rows. ROMS BT denotes depth-averaged velocity; $\sigma$ is one terrain-following layer, not a vertical average.}
+\subhead{3.1 ~ Velocity fit and grid transfers}
+We fit velocity directly~[\hyperlink{ref6}{6}] rather than infer the potentials from observed divergence and curl. Let \textit{B} reconstruct velocity from \textit{x} = ($\phi$, $\psi$), \textit{b} denote the target and \textit{W} the metric weights. With gauge constraints and no regularization, the fit and normal equations are
+\begin{equation}
+\min_x\|W^{1/2}(Bx-b)\|_2^2,\qquad B^\mathsf{T}WBx=B^\mathsf{T}Wb.
+\end{equation}
+We use the PETSc~[\hyperlink{ref7}{7}] conjugate gradient solver with geometric multigrid and a relative tolerance of 10\textsuperscript{$-$12}. A$\to$A uses conservative centered differences. The other paths fit face velocities. A$\to$C interpolates centered data to faces; C$\to$A averages the face reconstruction back to centers. ERA5, ROMS and GLORYS reuse the A$\to$C face targets in C$\to$C. MOM6 starts on C and derives its centered input. Analytical A and C targets are generated separately.\par
+\subhead{3.2 ~ The same kernel for both paths}
+The Fortran filter~[\hyperlink{ref6}{6}] uses \textit{R} = 6,370 km and the area-normalized sum below, with $\ell$ = 1,500 km. Set the weight to zero beyond $r_c$ = $\ell$/2 + 4\textit{s}. The automatic width is the grid minimum of the larger local horizontal spacing. It is fixed across each case, including staggered scalar passes. The sum uses source cell area A\textsubscript{j}; distance d\textsubscript{ij} is measured from target i to source j.
+\begin{equation}
+G_\ell(r)=\tfrac12\left[1-\tanh\left(\frac{r-\ell/2}{s}\right)\right]\!,\qquad (\overbar{q}_\ell)_i=\frac{\sum_j A_j G_\ell(d_{ij})q_j}{\sum_j A_j G_\ell(d_{ij})}.
+\end{equation}
+\subhead{3.3 ~ Land, open boundaries and poles}
+We extend ocean velocity by zero over land~[\hyperlink{ref8}{8}] before differentiation and retain interpolated GLORYS coastal faces. Neither derivatives nor solved potentials are zeroed again. Filtering includes land, and filtered values may extend onto it. Scores require a wet center and its four neighbors or, for C curl, four wet centers around the corner. Regional scores exclude the support radius plus two cells at open edges. Global scores wrap longitude, exclude unsafe polar stencils and stay within $\pm$75$^\circ$. Coastal kernels can still intersect land.\par
+
+\sect{3.4}{Velocity fields and parallel workflow}
+ERA5, GLORYS and MOM6 each supply one horizontal velocity pair. ROMS supplies two. Testing each pair on both grids gives ten comparisons per derivative. The analytical field adds two more. Each input is a single record, so these tests do not measure variability over time.\par
+\subhead{Analytical field: a controlled test}
+The test generator~[\hyperlink{ref6}{6}] uses a real spherical harmonic of degree 5 and order 3. With longitude and latitude in radians, the velocity potential and streamfunction differ in longitude phase:\par
+\[
+\phi\propto P_5^3(\sin\theta)\cos(3\lambda),\qquad \psi\propto P_5^3(\sin\theta)\sin(3\lambda).
+\]
+The generator applies the discrete reconstruction on each layout and scales the largest absolute velocity component to 2 m/s. This tests both parts of the split without coastlines. Because the generator uses the reconstruction stencils, a small fit error alone cannot establish accuracy for arbitrary fields.\par
+\subhead{ERA5: global 10 m wind}
+We use ERA5~[\hyperlink{ref9}{9}] single-level winds from the Copernicus Climate Data Store~[\hyperlink{ref10}{10}]. The 1 January 2025 record gives eastward and northward wind (u10, v10) on a 0.25$^\circ$ grid. Winds over land are retained. This case tests global geometry and polar treatment without a land mask.\par
+\subhead{GLORYS: near-surface ocean currents}
+We use the GLORYS12V1 reanalysis~[\hyperlink{ref11}{11}] from Copernicus Marine~[\hyperlink{ref12}{12}]. The daily mean for 1 January 2020 gives eastward and northward currents (uo, vo) at 0.494 m depth. The 1/12$^\circ$ grid is extended southward by 120 rows of zeros. Global coverage permits the same longitude wrap as ERA5, but coastal kernels can include both wet and dry points.\par
+\subhead{ROMS: two velocities on the same regional grid}
+The Regional Ocean Modeling System (ROMS) uses terrain-following coordinates~[\hyperlink{ref13}{13}]. Our tropical Pacific record (11 January 2018, 12:00) [?] contains time-averaged velocities at cell centers. We compare the depth-averaged barotropic flow (BT) with a near-surface terrain-following layer at $s_{\rho}=-0.01667$. The latter is a dimensionless coordinate, not a fixed depth. Using both fields holds the coastline and grid fixed while changing the vertical sampling.\par
+\subhead{MOM6: staggered surface currents}
+The Modular Ocean Model, version 6 (MOM6)~[\hyperlink{ref14}{14}], uses an Arakawa C grid~[\hyperlink{ref15}{15}]. Our regional record (14 August 2024) [?] covers the Gulf of Mexico and western North Atlantic. The surface velocities (SSU, SSV) lie on different faces. This is the only ocean case that starts from staggered input. Averaging it to centers provides a direct test of grid transfer.\par
+\subhead{From input to filtered velocity}
+PETSc solves the distributed velocity fit. For the direct convolution, MPI ranks receive contiguous latitude bands balanced by estimated work rather than row count. A fixed physical radius spans more longitudes near the poles. Rank zero gathers the filtered fields, reconstructs velocity and writes the output. Saving the potentials lets later filter diameters reuse the fit.\par
+\sect{3.5}{Discrete derivatives and pole treatment}
+Let $\lambda$ denote longitude, $\theta$ latitude, and $c=\cos\theta$. Angles are in radians and $R$ is the sphere radius. On each grid, $D$ and $Z$ denote the discrete approximations to $\nabla_s\cdot\uvec$ and $\hat{\mathbf r}\cdot(\nabla_s\times\uvec)$, respectively. We apply the same discrete operators~[\hyperlink{ref6}{6}] before and after filtering.\par
+\subhead{Collocated A grid: centered differences}
+\[
+\delta_\lambda f_{ij}=\frac{f_{i+1,j}-f_{i-1,j}}{2\Delta\lambda},\qquad \delta_\theta f_{ij}=\frac{f_{i,j+1}-f_{i,j-1}}{2\Delta\theta}.
+\]
+\[
+D_A=\frac{\delta_\lambda u+\delta_\theta(cv)}{R c_j},\qquad Z_A=\frac{\delta_\lambda v-\delta_\theta(cu)}{R c_j}.
+\]
+Both derivatives lie at centers. The latitude difference acts on the product with $\cos\theta$. With $X=\delta_\lambda/(R c)$ and $Y=\delta_\theta/R$, reconstruction gives $(u,v)=(-X\phi+Y\psi,-Y\phi-X\psi)$. On a complete interior stencil the mixed differences commute, so divergence of the rotated gradient and curl of the gradient cancel.\par
+\subhead{Staggered C grid: normal flux and circulation}
+Potential differences across a face use the center spacing $d$. Streamfunction differences along that face use its length $h$. E, W, N and S denote the nearest points east, west, north and south of the face:\par
+\[
+U=-\frac{\phi_E-\phi_W}{d_U}+\frac{\psi_N-\psi_S}{h_U},\qquad V=-\frac{\phi_N-\phi_S}{d_V}-\frac{\psi_E-\psi_W}{h_V}.
+\]
+Now let the subscripts denote edges of the integration cell. Sum outward flux around a center cell of area $A$ and counterclockwise circulation around a corner cell of area $A^*$ using the stored faces directly~[\hyperlink{ref5}{5}, \hyperlink{ref6}{6}]:\par
+\[
+D_C=\frac{U_E h_E-U_W h_W+V_N h_N-V_S h_S}{A},\qquad Z_C=\frac{V_E d_E-V_W d_W-U_N d_N+U_S d_S}{A^*}.
+\]
+For either cell, the area is $R^2\Delta\lambda\,(\sin\theta_N-\sin\theta_S)$ using its own bounds. Zonal lengths are $R\cos\theta\,\Delta\lambda$ at the edge latitude; meridional lengths are $R$ times the latitude span. Around a closed loop, successive potential differences telescope. Averaging to centers first can break this cancellation.\par
+\subhead{Global grids: the poles are not ordinary longitude rows}
+Longitude wraps. At each pole the local east direction is undefined. The A-grid fit~[\hyperlink{ref6}{6}] pins unused polar potential slots to zero. At the first nonpolar row in the south, the stencil reflects the potential evenly and the streamfunction oddly. At the northern end the parities reverse. Only the unfiltered A-grid output copies the polar wind into the gradient component for storage. Filtered velocities do not inherit that copy. The C-grid fit omits polar $U$ faces and shares one $\phi$ value across all longitudes at each pole. The fit retains the northward velocity between each pole and its neighboring row.\par
+For convolution, distance to a pole is independent of longitude. Latitude bounds end at $\pm90^\circ$, so longitude sectors share the cap area. A-grid derivatives omit each pole and its adjacent row. C-grid divergence omits polar centers; curl uses the dual cells. Global commutation scores require $|\theta|\le75^\circ$ and distance greater than the kernel cutoff from the first and last nonpolar center rows. These restrictions apply to scoring, not to the convolution.\par
+
+% -------- Section 4 --------
+\sect{4}{Commutation errors on A and C grids}
+\begingroup\setlength{\parskip}{3pt}
+The signed commutation residual compares the two orders of filtering and differentiation:
+\begin{equation}
+\label{eq:residual}
+\fcolorbox{teal}{fog}{$\displaystyle\quad e=\overbar{[L(\uvec)]}_\ell-L\!\left(\overbar{\uvec}_\ell\right)\quad$}
+\end{equation}
+Here $L(\uvec)$ is horizontal divergence $\nabla_s\cdot\uvec$ or vertical curl $\hat{\mathbf r}\cdot(\nabla_s\times\uvec)$. The first term, $q=\overbar{[L(\uvec)]}_\ell$, is the reference. If the operations commute, $e=0$.\par
+\textbf{Cpt (component-wise filtering)} filters eastward and northward velocities separately as scalars.\par
+\textbf{Pot (potential-based filtering)} uses the same Fortran filter on $\phi$ and $\psi$, then reconstructs velocity using Eq.~2.\par
+For each method $m$, we summarize its residual $e_m$ by the area-weighted RMS and relative error:
+\begin{equation}
+\label{eq:relative-rms}
+\mathrm{RMS}_A(e)=\sqrt{\frac{\sum_i A_i e_i^2}{\sum_i A_i}},\qquad E_m=100\,\frac{\mathrm{RMS}_A(e_m)}{\mathrm{RMS}_A(q)}.
+\end{equation}
+Both methods use the same cells and area weights. In Figure 1, a teal circle to the left of the orange diamond means that filtering the potentials gives the smaller error.\par
+\par\noindent\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=0.65pt,y=-0.65pt,font=\sffamily\fontsize{8.8}{10}\selectfont]
+\path[use as bounding box] (0,0) rectangle (702,319);
+\fill[teal] (176,10) circle (3pt);
+\node[anchor=west] at (183,10) {Potentials};
+\fill[rust] (310,4)--(316,10)--(310,16)--(304,10)--cycle;
+\node[anchor=west] at (318,10) {Components};
+\node[anchor=east] at (694,10) {Relative RMS (\%) / log scale};
+\fill[fog] (0,51) rectangle (700,71);
+\node[anchor=west] at (2,61) {Analytical}; \node at (112,61) {A};
+\fill[fog] (0,71) rectangle (700,91);
+\node[anchor=west] at (2,81) {Analytical}; \node at (112,81) {C};
+\node[anchor=west] at (2,101) {ERA5}; \node at (112,101) {A};
+\node[anchor=west] at (2,121) {ERA5}; \node at (112,121) {C};
+\fill[fog] (0,131) rectangle (700,151);
+\node[anchor=west] at (2,141) {ROMS BT}; \node at (112,141) {A};
+\fill[fog] (0,151) rectangle (700,171);
+\node[anchor=west] at (2,161) {ROMS $\sigma$}; \node at (112,161) {A};
+\node[anchor=west] at (2,181) {ROMS BT}; \node at (112,181) {C};
+\node[anchor=west] at (2,201) {ROMS $\sigma$}; \node at (112,201) {C};
+\fill[fog] (0,211) rectangle (700,231);
+\node[anchor=west] at (2,221) {MOM6}; \node at (112,221) {A};
+\fill[fog] (0,231) rectangle (700,251);
+\node[anchor=west] at (2,241) {MOM6}; \node at (112,241) {C};
+\node[anchor=west] at (2,261) {GLORYS}; \node at (112,261) {A};
+\node[anchor=west] at (2,281) {GLORYS}; \node at (112,281) {C};
+\node[font=\sffamily\bfseries\small] at (259,37) {Horizontal divergence};
+\draw[gridline] (149.000,51)--(149.000,291);\node at (149.000,305){0.01};
+\draw[gridline] (218.000,51)--(218.000,291);\node at (218.000,305){0.1};
+\draw[gridline] (287.000,51)--(287.000,291);\node at (287.000,305){1};
+\draw[gridline] (356.000,51)--(356.000,291);\node at (356.000,305){10};
+\draw[muted,line width=0.9pt] (162.111,61)--(318.863,61);\fill[rust] (318.863,55.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (162.111,61) circle (2.85pt);
+\draw[muted,line width=0.9pt] (177.265,81)--(318.883,81);\fill[rust] (318.883,75.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (177.265,81) circle (2.85pt);
+\draw[muted,line width=0.9pt] (207.937,101)--(364.430,101);\fill[rust] (364.430,95.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (207.937,101) circle (2.85pt);
+\draw[muted,line width=0.9pt] (181.917,121)--(364.442,121);\fill[rust] (364.442,115.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (181.917,121) circle (2.85pt);
+\draw[muted,line width=0.9pt] (277.852,141)--(326.524,141);\fill[rust] (326.524,135.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (277.852,141) circle (2.85pt);
+\draw[muted,line width=0.9pt] (257.396,161)--(288.837,161);\fill[rust] (288.837,155.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (257.396,161) circle (2.85pt);
+\draw[muted,line width=0.9pt] (325.573,181)--(326.651,181);\fill[rust] (326.651,175.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (325.573,181) circle (2.85pt);
+\draw[muted,line width=0.9pt] (331.934,201)--(288.844,201);\fill[rust] (288.844,195.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (331.934,201) circle (2.85pt);
+\draw[muted,line width=0.9pt] (180.687,221)--(361.084,221);\fill[rust] (361.084,215.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (180.687,221) circle (2.85pt);
+\draw[muted,line width=0.9pt] (212.378,241)--(361.112,241);\fill[rust] (361.112,235.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (212.378,241) circle (2.85pt);
+\draw[muted,line width=0.9pt] (171.173,261)--(350.935,261);\fill[rust] (350.935,255.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (171.173,261) circle (2.85pt);
+\draw[muted,line width=0.9pt] (177.875,281)--(350.968,281);\fill[rust] (350.968,275.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (177.875,281) circle (2.85pt);
+\node[font=\sffamily\bfseries\small] at (543,37) {Vertical curl};
+\draw[gridline] (433.000,51)--(433.000,291);\node at (433.000,305){0.01};
+\draw[gridline] (502.000,51)--(502.000,291);\node at (502.000,305){0.1};
+\draw[gridline] (571.000,51)--(571.000,291);\node at (571.000,305){1};
+\draw[gridline] (640.000,51)--(640.000,291);\node at (640.000,305){10};
+\draw[muted,line width=0.9pt] (446.111,61)--(602.863,61);\fill[rust] (602.863,55.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (446.111,61) circle (2.85pt);
+\draw[muted,line width=0.9pt] (477.275,81)--(602.364,81);\fill[rust] (602.364,75.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (477.275,81) circle (2.85pt);
+\draw[muted,line width=0.9pt] (476.053,101)--(601.356,101);\fill[rust] (601.356,95.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (476.053,101) circle (2.85pt);
+\draw[muted,line width=0.9pt] (465.631,121)--(601.204,121);\fill[rust] (601.204,115.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (465.631,121) circle (2.85pt);
+\draw[muted,line width=0.9pt] (504.790,141)--(526.642,141);\fill[rust] (526.642,135.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (504.790,141) circle (2.85pt);
+\draw[muted,line width=0.9pt] (525.076,161)--(533.019,161);\fill[rust] (533.019,155.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (525.076,161) circle (2.85pt);
+\draw[muted,line width=0.9pt] (517.460,181)--(526.788,181);\fill[rust] (526.788,175.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (517.460,181) circle (2.85pt);
+\draw[muted,line width=0.9pt] (528.310,201)--(533.042,201);\fill[rust] (533.042,195.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (528.310,201) circle (2.85pt);
+\draw[muted,line width=0.9pt] (456.373,221)--(590.910,221);\fill[rust] (590.910,215.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (456.373,221) circle (2.85pt);
+\draw[muted,line width=0.9pt] (486.354,241)--(590.905,241);\fill[rust] (590.905,235.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (486.354,241) circle (2.85pt);
+\draw[muted,line width=0.9pt] (487.357,261)--(576.204,261);\fill[rust] (576.204,255.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (487.357,261) circle (2.85pt);
+\draw[muted,line width=0.9pt] (469.282,281)--(576.175,281);\fill[rust] (576.175,275.4)--++(5.6,5.6)--++(-5.6,5.6)--++(-5.6,-5.6)--cycle;\filldraw[teal,draw=white,line width=0.3pt] (469.282,281) circle (2.85pt);
+\node[paneltag] at (149,27) {a};
+\node[paneltag] at (433,27) {b};
+\end{tikzpicture}%
+}\par
+\legendtext{\textbf{Figure 1.} RMS commutation error (in \%) for \textbf{(a)} horizontal divergence and \textbf{(b)} vertical curl. Equation~\eqref{eq:residual} gives the residual: the filtered derivative (reference) minus the derivative of filtered velocity. Each marker shows 100 times the area-weighted RMS of the residual divided by that of the reference, as defined in Equation~\eqref{eq:relative-rms}. Both methods use the same cells on each grid (A: centered; C: staggered). Smaller errors lie to the left.}
+
+\subhead{4.1 ~ The same filter on two different flows}
+On the C grid, filtering potentials rather than velocity components reduced the ERA5 divergence error from 13.254\% to 0.0300\% but raised the ROMS $\sigma$-layer error from 1.0635\% to 4.4793\%. Both velocity reconstructions were accurate (Table 3). A close fit to the input therefore does not guarantee that filtering commutes with differentiation.\par
+\endgroup
+\sect{4.2}{Errors by field and grid}
+Across the ten geophysical field-grid pairs, filtering potentials reduced relative RMS error in nine divergence tests and all ten curl tests. The median reductions were 99.4\% and 95.9\%, respectively.\par
+\legendtext{\textbf{Table 2.} Relative RMS commutation errors. \textbf{Components:} filter eastward and northward velocities separately. \textbf{Potentials:} reconstruct velocity from filtered $\phi$ and $\psi$. \textbf{Ratio:} component-wise error divided by potential-based error. Above 1 favors Potentials; below 1 favors Components.}
+\tabstart
+\renewcommand{\arraystretch}{1.34}
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\multicolumn{2}{c}{\color{ink}\bfseries } & \multicolumn{3}{c}{\color{ink}\bfseries Divergence error} & \multicolumn{3}{c}{\color{ink}\bfseries Vertical curl error} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+\color{teal}\bfseries Field & \color{teal}\bfseries Grid & \color{teal}\bfseries Components (\%) & \color{teal}\bfseries Potentials (\%) & \color{teal}\bfseries Ratio & \color{teal}\bfseries Components (\%) & \color{teal}\bfseries Potentials (\%) & \color{teal}\bfseries Ratio \\
+\midrule
+Analytical & A & 2.8959 & \color{teal}\bfseries 0.015489 & 187$\times$ & 2.8959 & \color{teal}\bfseries 0.015489 & 187$\times$ \\
+Analytical & C & 2.8978 & \color{teal}\bfseries 0.025683 & 112.8$\times$ & 2.848 & \color{teal}\bfseries 0.043819 & 64.99$\times$ \\
+ERA5 & A & 13.249 & \color{teal}\bfseries 0.071475 & 185.4$\times$ & 2.7538 & \color{teal}\bfseries 0.042068 & 65.46$\times$ \\
+ERA5 & C & 13.254 & \color{teal}\bfseries 0.029995 & 441.9$\times$ & 2.7399 & \color{teal}\bfseries 0.029711 & 92.22$\times$ \\
+ROMS BT & A & 3.7395 & \color{teal}\bfseries 0.73691 & 5.075$\times$ & 0.22758 & \color{teal}\bfseries 0.10976 & 2.073$\times$ \\
+ROMS $\sigma$ & A & 1.0632 & \color{teal}\bfseries 0.37235 & 2.855$\times$ & 0.28154 & \color{teal}\bfseries 0.21599 & 1.304$\times$ \\
+ROMS BT & C & 3.7553 & \color{teal}\bfseries 3.6227 & 1.037$\times$ & 0.22869 & \color{teal}\bfseries 0.16752 & 1.365$\times$ \\
+ROMS $\sigma$ & C & 1.0635 & \color{rust}\bfseries 4.4793 & 0.2374$\times$ & 0.28177 & \color{teal}\bfseries 0.2406 & 1.171$\times$ \\
+MOM6 & A & 11.849 & \color{teal}\bfseries 0.028789 & 411.6$\times$ & 1.9434 & \color{teal}\bfseries 0.021814 & 89.09$\times$ \\
+MOM6 & C & 11.86 & \color{teal}\bfseries 0.082895 & 143.1$\times$ & 1.943 & \color{teal}\bfseries 0.059327 & 32.75$\times$ \\
+GLORYS & A & 8.4448 & \color{teal}\bfseries 0.020958 & 402.9$\times$ & 1.1897 & \color{teal}\bfseries 0.061345 & 19.39$\times$ \\
+GLORYS & C & 8.4541 & \color{teal}\bfseries 0.02621 & 322.5$\times$ & 1.1885 & \color{teal}\bfseries 0.033561 & 35.41$\times$ \\
+\bottomrule
+\end{tabular*}\tabend
+\subhead{4.3 ~ How large is the improvement?}
+For each field and grid, we divide the decrease in error by the component-wise error and multiply by 100. We take the median of these reductions separately for divergence and curl, excluding the two analytical tests. Each field-grid pair counts once, regardless of its cell count.\par
+For ERA5, potential filtering reduced divergence error by factors of 185 on A and 442 on C. The corresponding factors for GLORYS were 403 and 323. For MOM6, both divergence and curl errors fell below 0.083\% on both grids.\par
+\subhead{4.4 ~ How does the ROMS result depend on the grid?}
+For the near-surface layer, divergence error fell from 1.0632\% to 0.3724\% on A but increased by a factor of 4.21 on C. Barotropic divergence error fell on both grids, though only slightly on C. Curl error fell for both velocity fields on both grids. Figures 2 and 3 show where the contrasting ERA5 and ROMS divergence errors occur.\par
+\legendtext{These 24 comparisons share inputs and are not independent replicates. Table 6 gives absolute errors and reference magnitudes.}
+
+% -------- Section 5 --------
+\sect{5}{Spatial structure of the residuals}
+Gray marks cells excluded from scoring. Panels (e) and (f) use separate color limits. Compare their color bars and RMS errors, not color intensity.\par
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/era5_CtoC_filtering_era5_1500km.png}{0.063672/0.786972/a,0.388281/0.786972/b,0.712891/0.786972/c,0.063672/0.367958/d,0.388281/0.394366/e,0.712891/0.394366/f}}\par
+\legendtext{\textbf{Figure 2.} ERA5 winds, C grid. \textbf{(a)} Filtered divergence. \textbf{(b)} Divergence after component filtering. \textbf{(c)} Divergence after potential filtering. \textbf{(d)} RMS error by latitude. \textbf{(e)} Component residual, \textbf{(a)} minus \textbf{(b)}. \textbf{(f)} Potential residual, \textbf{(a)} minus \textbf{(c)}. Across 865,440 centers, RMS error falls from 4.094 $\times 10^{-7}$ to 9.264 $\times 10^{-10}$ s$^{-1}$.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/roms_CtoC_filtering_roms_sigma_1500km.png}{0.063672/0.786972/a,0.388281/0.786972/b,0.712891/0.786972/c,0.063672/0.394366/d,0.388281/0.394366/e,0.712891/0.394366/f}}\par
+\legendtext{\textbf{Figure 3.} ROMS $\sigma$ layer, C grid. \textbf{(a)} Filtered divergence. \textbf{(b)} Divergence after component filtering. \textbf{(c)} Divergence after potential filtering. \textbf{(d)} RMS error by latitude. \textbf{(e)} Component residual, \textbf{(a)} minus \textbf{(b)}. \textbf{(f)} Potential residual, \textbf{(a)} minus \textbf{(c)}. RMS error rises from 1.206 $\times 10^{-9}$ to 5.079 $\times 10^{-9}$ s$^{-1}$ for the same reference (RMS 1.134 $\times 10^{-7}$ s$^{-1}$).}
+The ROMS potential residual forms narrow bands aligned with longitude columns, unlike the broader spatial pattern of the component residual. The bands extend through the scored interior. Testing metric consistency is therefore a useful next step, but the map alone does not establish the mechanism.\par
+
+% -------- Section 6 --------
+\sect{6}{Helmholtz validation}
+All 19 PETSc solves converged. The largest component RMS error was 6.22 $\times 10^{-12}$ m/s (ERA5, C$\to$C). This tests reconstruction in Eq. 2, not commutation in Eq. 3.\par
+\legendtext{\textbf{Table 3.} Each row is a solve. \textit{r} is the reported relative normal residual. U and V are RMS reconstruction errors (m s$^{-1}$). $D_{\psi}$ is RMS divergence of the rotational part; $Z_{\phi}$ is RMS curl of the potential part (s$^{-1}$). MG is the profiled multigrid solve time in seconds, not total launch time.}
+\tabstart
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+\color{teal}\bfseries Field & \color{teal}\bfseries Mode & \color{teal}\bfseries Iter. & \color{teal}\bfseries r & \color{teal}\bfseries U & \color{teal}\bfseries V & \color{teal}\bfseries $D_{\psi}$ & \color{teal}\bfseries $Z_{\phi}$ & \color{teal}\bfseries MG (s) \\
+\midrule
+Analytical & A$\to$A & 100 & 8.82e$-$13 & 2.46e$-$13 & 2.29e$-$13 & 1.89e$-$21 & 1.88e$-$21 & 1.418 \\
+Analytical & A$\to$C & 151 & 9.25e$-$13 & 1.25e$-$13 & 1.89e$-$13 & 9.21e$-$22 & 6.53e$-$22 & 1.449 \\
+Analytical & C$\to$A & 151 & 9.25e$-$13 & 1.24e$-$13 & 1.34e$-$13 & 6.52e$-$10 & 1.10e$-$21 & 1.445 \\
+Analytical & C$\to$C & 151 & 9.25e$-$13 & 1.25e$-$13 & 1.89e$-$13 & 9.13e$-$22 & 6.44e$-$22 & 1.465 \\
+ERA5 & A$\to$A & 587 & 2.48e$-$12 & 4.94e$-$12 & 4.76e$-$12 & 4.37e$-$19 & 5.13e$-$19 & 11.376 \\
+ERA5 & A$\to$C & 790 & 1.05e$-$11 & 5.03e$-$12 & 3.59e$-$12 & 2.60e$-$19 & 1.62e$-$20 & 12.789 \\
+ERA5 & C$\to$C & 790 & 1.08e$-$11 & 6.22e$-$12 & 3.78e$-$12 & 2.61e$-$19 & 1.62e$-$20 & 12.757 \\
+ROMS BT & A$\to$A & 71 & 9.13e$-$13 & 7.20e$-$14 & 8.15e$-$14 & 5.02e$-$21 & 3.39e$-$21 & 2.809 \\
+ROMS $\sigma$ & A$\to$A & 77 & 8.19e$-$13 & 1.58e$-$13 & 1.66e$-$13 & 1.87e$-$19 & 7.83e$-$20 & 1.633 \\
+ROMS BT & A$\to$C & 13 & 3.49e$-$13 & 1.06e$-$13 & 9.13e$-$14 & 2.54e$-$20 & 1.80e$-$22 & 1.293 \\
+ROMS $\sigma$ & A$\to$C & 13 & 2.31e$-$12 & 1.43e$-$12 & 1.07e$-$12 & 4.32e$-$20 & 2.67e$-$21 & 0.28 \\
+ROMS BT & C$\to$C & 13 & 3.44e$-$13 & 4.27e$-$14 & 2.82e$-$14 & 2.54e$-$20 & 1.81e$-$22 & 1.314 \\
+ROMS $\sigma$ & C$\to$C & 13 & 2.29e$-$12 & 1.08e$-$12 & 6.91e$-$13 & 4.33e$-$20 & 2.68e$-$21 & 0.272 \\
+MOM6 & A$\to$A & 143 & 1.37e$-$12 & 1.91e$-$13 & 1.62e$-$13 & 1.14e$-$18 & 8.63e$-$19 & 21.546 \\
+MOM6 & C$\to$A & 16 & 1.33e$-$12 & 2.84e$-$13 & 1.93e$-$13 & 8.38e$-$7 & 2.55e$-$18 & 4.941 \\
+MOM6 & C$\to$C & 16 & 1.33e$-$12 & 2.42e$-$13 & 1.83e$-$13 & 2.14e$-$18 & 1.30e$-$20 & 4.95 \\
+GLORYS & A$\to$A & 1150 & 2.44e$-$12 & 3.72e$-$13 & 3.52e$-$13 & 8.30e$-$20 & 2.61e$-$20 & 94.485 \\
+GLORYS & A$\to$C & 1793 & 1.11e$-$11 & 4.58e$-$13 & 6.30e$-$13 & 1.04e$-$19 & 7.87e$-$22 & 128.195 \\
+GLORYS & C$\to$C & 1793 & 1.11e$-$11 & 4.62e$-$13 & 4.27e$-$13 & 1.04e$-$19 & 7.88e$-$22 & 128.391 \\
+\bottomrule
+\end{tabular*}\tabend
+\legendtext{Notation: 2.46e$-$13 means 2.46 $\times$ 10$^{-13}$. The recomputed normal residual need not equal the PETSc stopping norm. ROMS solves are ordered BT then $\sigma$ within one launch for each mode.}
+\subhead{6.1 ~ Matched and transferred operators}
+For A$\to$A, A$\to$C and C$\to$C the diagnostic uses the reconstruction grid's matched operator. In C$\to$A, averaging a face field and then applying a centered divergence need not preserve a face-flux cancellation. MOM6 illustrates the distinction: the C$\to$A divergence residual is 8.38 $\times$ 10\textsuperscript{$-$7} s\textsuperscript{$-$1} versus 2.14 $\times$ 10\textsuperscript{$-$18} s\textsuperscript{$-$1} on C$\to$C. Both reconstruct the intended velocity closely. The analytical C$\to$A check also loses cancellation.\par
+Only A$\to$A and C$\to$C enter the commutation tests.\par
+\subhead{6.2 ~ Reading the validation maps}
+\(\widehat{\uvec}=\uvec_\phi+\uvec_\psi\) should recover the input. Independently, \(D_\psi=\nabla_s\cdot\uvec_\psi\) and \(Z_\phi=\hat{\mathbf r}\cdot(\nabla_s\times\uvec_\phi)\) should vanish. Plates H1--H6 show all six C-to-C fits. Appendix A gives the six centered fits (H7--H12) and seven transfers (H13--H19). Colors use percentile limits, so peaks can exceed the plotted range. Gray marks excluded or missing values.\par
+
+\clearpage\pdfbookmark[1]{H1. Analytical harmonic, CtoC}{H1}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Helmholtz validation \quad / \quad Plate H1\par}
+{\fontsize{19}{21}\selectfont Analytical harmonic \enspace $C\to C$\par}
+\legendtext{The input derivatives retain the alternating lobes of the harmonic. The residuals are about 15 orders of magnitude smaller than the input derivatives.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/analytical_CtoC_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.363803/0.899001/b,0.692237/0.899001/c,0.035829/0.416204/d,0.363803/0.416204/e,0.692237/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/analytical_CtoC_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$1.251\times10^{-13}$ & $1.892\times10^{-13}$ & $9.130\times10^{-22}$ & $6.437\times10^{-22}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H2. ERA5 wind, CtoC}{H2}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Helmholtz validation \quad / \quad Plate H2\par}
+{\fontsize{19}{21}\selectfont ERA5 wind \enspace $C\to C$\par}
+\legendtext{The reconstruction errors are largest near the poles. These unfiltered maps extend beyond the latitude band used for the commutation scores in Table 2.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/era5_CtoC_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.362425/0.899001/b,0.689022/0.899001/c,0.035829/0.416204/d,0.362425/0.416204/e,0.689022/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/era5_CtoC_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.555096/0.901221/h,0.052342/0.418424/i,0.555096/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$6.219\times10^{-12}$ & $3.779\times10^{-12}$ & $2.607\times10^{-19}$ & $1.618\times10^{-20}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H3. GLORYS currents, CtoC}{H3}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Helmholtz validation \quad / \quad Plate H3\par}
+{\fontsize{19}{21}\selectfont GLORYS currents \enspace $C\to C$\par}
+\legendtext{The reference velocity includes the coastal faces supplied to the solve. The reconstruction check compares like locations; it does not measure the error of interpolating the original ocean product.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/glorys_CtoC_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.365641/0.899001/b,0.695452/0.899001/c,0.035829/0.416204/d,0.365641/0.416204/e,0.695452/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/glorys_CtoC_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$4.615\times10^{-13}$ & $4.272\times10^{-13}$ & $1.035\times10^{-19}$ & $7.880\times10^{-22}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H4. ROMS barotropic flow, CtoC}{H4}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Helmholtz validation \quad / \quad Plate H4\par}
+{\fontsize{19}{21}\selectfont ROMS barotropic flow \enspace $C\to C$\par}
+\legendtext{The barotropic velocity represents the water column. Compare its error scales with the near-surface layer on the next page, which uses the same horizontal grid.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/roms_CtoC_barotropic_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.367478/0.899001/b,0.699127/0.899001/c,0.035829/0.416204/d,0.367478/0.416204/e,0.699127/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/roms_CtoC_barotropic_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.548209/0.901221/h,0.052342/0.418424/i,0.548209/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$4.274\times10^{-14}$ & $2.823\times10^{-14}$ & $2.541\times10^{-20}$ & $1.811\times10^{-22}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H5. ROMS sigma layer, CtoC}{H5}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Helmholtz validation \quad / \quad Plate H5\par}
+{\fontsize{19}{21}\selectfont ROMS sigma layer \enspace $C\to C$\par}
+\legendtext{The unfiltered split satisfies both differential identities closely. The larger divergence error in Figure 3 appears in the filtering test, not in this velocity reconstruction.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/roms_CtoC_sigma_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.365641/0.899001/b,0.695452/0.899001/c,0.035829/0.416204/d,0.365641/0.416204/e,0.695452/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/roms_CtoC_sigma_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$1.083\times10^{-12}$ & $6.912\times10^{-13}$ & $4.325\times10^{-20}$ & $2.675\times10^{-21}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H6. MOM6 surface currents, CtoC}{H6}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Helmholtz validation \quad / \quad Plate H6\par}
+{\fontsize{19}{21}\selectfont MOM6 surface currents \enspace $C\to C$\par}
+\legendtext{The native face calculation gives a much smaller divergence residual than the centered diagnostic after transfer. Plate H19 shows the same case after averaging to centers.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/mom6_CtoC_velocity_reconstruction.jpg}{0.029858/0.899001/a,0.359669/0.899001/b,0.689481/0.899001/c,0.029858/0.416204/d,0.359669/0.416204/e,0.689481/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/mom6_CtoC_decomposed_field_diagnostics.jpg}{0.043388/0.901221/g,0.542700/0.901221/h,0.043388/0.418424/i,0.542700/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$2.420\times10^{-13}$ & $1.829\times10^{-13}$ & $2.136\times10^{-18}$ & $1.295\times10^{-20}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+
+% -------- Section 7 --------
+\sect{7}{Performance on four Stellar AMD nodes}
+Job 3088163 ran on four AMD nodes of Princeton's Stellar cluster~[\hyperlink{ref16}{16}], with 96 MPI ranks per node and one thread per rank. Each launch used all 384 ranks. The login-node build used the GCC MPI wrapper with \texttt{-O2}, Open MPI 4.1.6~[\hyperlink{ref17}{17}], NetCDF-Fortran 4.6.1~[\hyperlink{ref18}{18}] and PETSc~[\hyperlink{ref7}{7}]. The suite ran the five datasets sequentially.\par
+\par\noindent\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=0.65pt,y=-0.65pt,font=\sffamily\fontsize{9}{10}\selectfont]
+\path[use as bounding box] (0,0) rectangle (702,216);
+\foreach \x/\n in {105/0,209/100,313/200,417/300,521/400,625/500}{\draw[gridline] (\x,33)--(\x,191);\node at (\x,204){\n};}
+\node at (665,204){s};
+\fill[ink] (102,6) rectangle ++(12,12);\node[anchor=west] at (117,12){Decomposition};
+\fill[teal] (256,6) rectangle ++(12,12);\node[anchor=west] at (271,12){Potential filtering};
+\fill[rust] (410,6) rectangle ++(12,12);\node[anchor=west] at (425,12){Scalar controls and references};
+\node[anchor=west] at (0,49){Analytical};
+\fill[ink] (105.000,40) rectangle ++(7.363,19);
+\fill[teal] (112.363,40) rectangle ++(0.185,19);
+\fill[rust] (112.548,40) rectangle ++(0.407,19);
+\node[anchor=west] at (116.955,49){7.65 s};
+\node[anchor=west] at (0,80){ERA5};
+\fill[ink] (105.000,71) rectangle ++(46.255,19);
+\fill[teal] (151.255,71) rectangle ++(1.616,19);
+\fill[rust] (152.871,71) rectangle ++(2.476,19);
+\node[anchor=west] at (159.347,80){48.41 s};
+\node[anchor=west] at (0,111){ROMS};
+\fill[ink] (105.000,102) rectangle ++(28.516,19);
+\fill[teal] (133.516,102) rectangle ++(82.399,19);
+\fill[rust] (215.915,102) rectangle ++(253.760,19);
+\node[anchor=west] at (473.675,111){350.65 s};
+\node[anchor=west] at (0,142){MOM6};
+\fill[ink] (105.000,133) rectangle ++(134.185,19);
+\fill[teal] (239.185,133) rectangle ++(37.342,19);
+\fill[rust] (276.527,133) rectangle ++(61.601,19);
+\node[anchor=west] at (342.128,142){224.16 s};
+\node[anchor=west] at (0,173){GLORYS};
+\fill[ink] (105.000,164) rectangle ++(430.175,19);
+\fill[teal] (535.175,164) rectangle ++(22.240,19);
+\fill[rust] (557.416,164) rectangle ++(38.472,19);
+\node[anchor=west] at (599.887,173){472.01 s};
+\node[paneltag] at (1,4) {a};
+\end{tikzpicture}%
+}\par
+\legendtext{\textbf{Figure 4.} \textbf{(a)} Elapsed time by dataset on four Stellar AMD nodes. Each bar sums the Fortran timers for decomposition (including transfers), potential filtering, and scalar controls and derivative references.}
+\legendtext{\textbf{Table 4.} Time in seconds. H = decomposition launches; P = saved-potential filtering; S = scalar runs. The direct filter timer is nested within P + S, so it is not added again. Share is the fraction of all profiled time.}
+\tabstart
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\color{teal}\bfseries Dataset & \color{teal}\bfseries H & \color{teal}\bfseries P & \color{teal}\bfseries S & \color{teal}\bfseries Direct filter & \color{teal}\bfseries H + P + S & \color{teal}\bfseries Share \\
+\midrule
+Analytical & 7.080 & 0.178 & 0.391 & 0.019 & 7.649 & 0.7\% \\
+ERA5 & 44.476 & 1.554 & 2.381 & 1.012 & 48.411 & 4.4\% \\
+ROMS & 27.419 & 79.230 & 244.000 & 315.072 & 350.649 & 31.8\% \\
+MOM6 & 129.024 & 35.906 & 59.232 & 53.753 & 224.162 & 20.3\% \\
+GLORYS & 413.630 & 21.385 & 36.992 & 35.153 & 472.007 & 42.8\% \\
+\bfseries Total & \bfseries 621.629 & \bfseries 138.253 & \bfseries 342.996 & \bfseries 405.009 & \bfseries 1102.878 & \bfseries 100.0\% \\
+\bottomrule
+\end{tabular*}\tabend
+\subhead{7.1 ~ Two different cost drivers}
+GLORYS used 413.630 s for its three decomposition launches, 66.5\% of all decomposition time. Its two face solves each required 1,793 iterations. The larger MOM6 grid needed only 16 iterations per face solve. Cell count alone did not predict solve time.\par
+ROMS accounted for 67.2\% of the 481.249 s spent in filtering launches. Its direct filter timer covered 315.072 s, or 97.5\% of its filtering time. ROMS processes two velocity pairs and requires extra scalar passes. The timing record does not isolate the contributions of geometry, memory traffic and arithmetic.\par
+\subhead{7.2 ~ What the timers cover}
+The rank-zero total starts after MPI startup and stops after output, before teardown. Summing these 56 timers gives \textbf{1,102.878 s (18 min 23 s)}. This is not the Slurm job duration: it omits launcher and environment overhead, external diagnostics, plotting, notebooks and archiving. No single-node baseline or repeated trials were supplied, so neither scaling efficiency nor timing uncertainty can be estimated.\par
+
+% -------- Section 8 --------
+\sect{8}{Cost by grid and operation}
+The experiment contains 16 decomposition launches, 10 potential-filter launches and 30 scalar launches. ROMS fits both velocity pairs in one decomposition job per mode and filters both potential pairs together. Its shared times cannot be assigned to either field alone.\par
+\legendtext{\textbf{Table 5.} All times in seconds. H and P use the definitions in Table 4. Fit is the Helmholtz phase inside H. Count and S refer to scalar passes only. Kernel sums the direct filter phase across P and S. Dashes mean the mode was not filtered.}
+\tabstart
+\renewcommand{\arraystretch}{1.19}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\color{teal}\bfseries Dataset & \color{teal}\bfseries Mode & \color{teal}\bfseries H & \color{teal}\bfseries Fit & \color{teal}\bfseries P & \color{teal}\bfseries Count & \color{teal}\bfseries S & \color{teal}\bfseries Kernel \\
+\midrule
+Analytical & A$\to$A & 1.928 & 1.517 & 0.056 & 1 & 0.084 & 0.006 \\
+Analytical & A$\to$C & 1.697 & 1.546 & — & — & — & — \\
+Analytical & C$\to$A & 1.741 & 1.539 & — & — & — & — \\
+Analytical & C$\to$C & 1.714 & 1.560 & 0.122 & 4 & 0.307 & 0.012 \\
+ERA5 & A$\to$A & 13.869 & 13.127 & 0.781 & 1 & 0.684 & 0.374 \\
+ERA5 & A$\to$C & 15.409 & 14.460 & — & — & — & — \\
+ERA5 & C$\to$C & 15.198 & 14.371 & 0.773 & 4 & 1.697 & 0.638 \\
+ROMS & A$\to$A & 11.038 & 9.403 & 28.527 & 2 & 56.794 & 82.333 \\
+ROMS & A$\to$C & 8.262 & 6.260 & — & — & — & — \\
+ROMS & C$\to$C & 8.119 & 6.283 & 50.703 & 8 & 187.206 & 232.739 \\
+MOM6 & A$\to$A & 53.972 & 45.744 & 16.524 & 1 & 21.102 & 22.516 \\
+MOM6 & C$\to$A & 37.332 & 27.658 & — & — & — & — \\
+MOM6 & C$\to$C & 37.720 & 27.501 & 19.382 & 4 & 38.130 & 31.237 \\
+GLORYS & A$\to$A & 114.867 & 110.001 & 9.701 & 1 & 12.965 & 14.347 \\
+GLORYS & A$\to$C & 149.392 & 142.897 & — & — & — & — \\
+GLORYS & C$\to$C & 149.371 & 142.960 & 11.684 & 4 & 24.027 & 20.806 \\
+\bottomrule
+\end{tabular*}\tabend
+\subhead{8.1 ~ Cost of reusing a decomposition}
+With matching inputs and saved potentials, a GLORYS C-grid vector filter took 11.684 s. Recomputing its C$\to$C decomposition first would add 149.371 s. For ROMS C the balance was reversed: 50.703 s to filter both pairs and 8.119 s to decompose them. Reuse removes a solve; it does not remove the convolution cost.\par
+\subhead{8.2 ~ Why the control is more than two scalar fields}
+On A, one scalar pass per velocity pair bundles U, V, divergence and curl. On C, the two face arrays, center divergence and corner curl require four different scalar grids. Consequently S is \textbf{not} the cost of component filtering alone. A direct speed comparison of the two scientific methods would require matched, separately timed velocity-only runs.\par
+\subhead{8.3 ~ How much of the runtime is convolution?}
+Direct filtering occupied 84.2\% of the filtering launches in aggregate. The fraction ranged from 3.3\% on the small analytical grid to 97.5\% for ROMS. On the analytical grid, reducing the cost of convolution alone would have little effect on overall runtime.\par
+\legendtext{The Helmholtz phase took 566.827 s, including 432.808 s in MG solves. The 405.009 s direct filter timer includes a synchronization barrier but excludes the subsequent gather, velocity reconstruction and output.}
+
+% -------- Section 9 --------
+\sect{9}{Absolute error and spatial coverage}
+Relative errors depend on the strength of the filtered derivative. The reference RMS for ROMS barotropic C divergence is only 5.083 $\times$ 10\textsuperscript{$-$9} s\textsuperscript{$-$1}. Its 3.6227\% potential error corresponds to a smaller absolute RMS than the 0.029995\% error for ERA5 C. The percentages answer a different question from the absolute residuals.\par
+\legendtext{\textbf{Table 6.} Absolute commutation errors for the methods in Table 2. The reference is the filtered derivative of velocity. Cells are the scored samples. All RMS and peak values are in s$^{-1}$.}
+\tabstart
+\renewcommand{\arraystretch}{1.10}\setlength{\tabcolsep}{1.8pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\multicolumn{4}{c}{\color{ink}\bfseries Divergence} & \multicolumn{2}{c}{\color{ink}\bfseries RMS error} & \multicolumn{2}{c}{\color{ink}\bfseries Maximum absolute error} \\
+\cmidrule(lr){1-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+\color{teal}\bfseries Field & \color{teal}\bfseries Grid & \color{teal}\bfseries Cells & \color{teal}\bfseries Reference RMS & \color{teal}\bfseries Components & \color{teal}\bfseries Potentials & \color{teal}\bfseries Components & \color{teal}\bfseries Potentials \\
+\midrule
+Analytical & A & 27,136 & 6.96e$-$7 & 2.02e$-$8 & 1.08e$-$10 & 1.25e$-$7 & 4.59e$-$10 \\
+Analytical & C & 27,136 & 6.97e$-$7 & 2.02e$-$8 & 1.79e$-$10 & 1.25e$-$7 & 8.07e$-$10 \\
+ERA5 & A & 865,440 & 3.09e$-$6 & 4.09e$-$7 & 2.21e$-$9 & 5.30e$-$6 & 4.41e$-$8 \\
+ERA5 & C & 865,440 & 3.09e$-$6 & 4.09e$-$7 & 9.26e$-$10 & 5.31e$-$6 & 1.19e$-$8 \\
+ROMS BT & A & 838,419 & 5.10e$-$9 & 1.91e$-$10 & 3.76e$-$11 & 2.14e$-$9 & 2.54e$-$10 \\
+ROMS $\sigma$ & A & 838,419 & 1.13e$-$7 & 1.21e$-$9 & 4.22e$-$10 & 7.94e$-$9 & 1.48e$-$9 \\
+ROMS BT & C & 838,419 & 5.08e$-$9 & 1.91e$-$10 & 1.84e$-$10 & 2.15e$-$9 & 1.11e$-$9 \\
+ROMS $\sigma$ & C & 838,419 & 1.13e$-$7 & 1.21e$-$9 & 5.08e$-$9 & 7.95e$-$9 & 1.28e$-$8 \\
+MOM6 & A & 3,695,929 & 7.08e$-$8 & 8.39e$-$9 & 2.04e$-$11 & 3.95e$-$8 & 2.15e$-$10 \\
+MOM6 & C & 3,709,829 & 7.07e$-$8 & 8.38e$-$9 & 5.86e$-$11 & 3.95e$-$8 & 4.82e$-$10 \\
+GLORYS & A & 5,376,712 & 6.76e$-$8 & 5.71e$-$9 & 1.42e$-$11 & 6.32e$-$8 & 5.16e$-$10 \\
+GLORYS & C & 5,376,712 & 6.76e$-$8 & 5.71e$-$9 & 1.77e$-$11 & 6.33e$-$8 & 1.94e$-$10 \\
+\bottomrule
+\end{tabular*}\tabend
+\tabstart
+\renewcommand{\arraystretch}{1.10}\setlength{\tabcolsep}{1.8pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+\multicolumn{4}{c}{\color{ink}\bfseries Vertical curl} & \multicolumn{2}{c}{\color{ink}\bfseries RMS error} & \multicolumn{2}{c}{\color{ink}\bfseries Maximum absolute error} \\
+\cmidrule(lr){1-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+\color{teal}\bfseries Field & \color{teal}\bfseries Grid & \color{teal}\bfseries Cells & \color{teal}\bfseries Reference RMS & \color{teal}\bfseries Components & \color{teal}\bfseries Potentials & \color{teal}\bfseries Components & \color{teal}\bfseries Potentials \\
+\midrule
+Analytical & A & 27,136 & 6.96e$-$7 & 2.02e$-$8 & 1.08e$-$10 & 1.25e$-$7 & 4.59e$-$10 \\
+Analytical & C & 26,880 & 6.98e$-$7 & 1.99e$-$8 & 3.06e$-$10 & 1.21e$-$7 & 1.27e$-$9 \\
+ERA5 & A & 865,440 & 6.84e$-$6 & 1.88e$-$7 & 2.88e$-$9 & 3.08e$-$6 & 6.27e$-$8 \\
+ERA5 & C & 864,000 & 6.84e$-$6 & 1.87e$-$7 & 2.03e$-$9 & 3.02e$-$6 & 2.16e$-$8 \\
+ROMS BT & A & 838,419 & 2.29e$-$8 & 5.21e$-$11 & 2.52e$-$11 & 8.19e$-$10 & 1.74e$-$10 \\
+ROMS $\sigma$ & A & 838,419 & 2.44e$-$7 & 6.88e$-$10 & 5.28e$-$10 & 2.50e$-$9 & 2.53e$-$9 \\
+ROMS BT & C & 841,928 & 2.29e$-$8 & 5.25e$-$11 & 3.84e$-$11 & 8.22e$-$10 & 3.01e$-$10 \\
+ROMS $\sigma$ & C & 841,928 & 2.44e$-$7 & 6.88e$-$10 & 5.88e$-$10 & 2.52e$-$9 & 2.63e$-$9 \\
+MOM6 & A & 3,695,929 & 1.62e$-$7 & 3.16e$-$9 & 3.54e$-$11 & 1.48e$-$8 & 2.42e$-$10 \\
+MOM6 & C & 3,712,515 & 1.62e$-$7 & 3.15e$-$9 & 9.63e$-$11 & 1.48e$-$8 & 6.49e$-$10 \\
+GLORYS & A & 5,376,712 & 1.61e$-$7 & 1.92e$-$9 & 9.88e$-$11 & 1.81e$-$8 & 2.59e$-$9 \\
+GLORYS & C & 5,393,397 & 1.61e$-$7 & 1.91e$-$9 & 5.41e$-$11 & 1.79e$-$8 & 6.69e$-$10 \\
+\bottomrule
+\end{tabular*}\tabend
+\legendtext{A single C-grid cell has a center divergence and a corner-based circulation on a different control volume. The two sets of accepted samples can therefore differ in size. The table counts grid samples, not independent observations.}
+\subhead{9.1 ~ A lower RMS need not mean a lower peak}
+Potential filtering reduced the maximum absolute residual in 21 of the 24 comparisons. For ROMS $\sigma$, the peak curl error increased by 1.2\% on A and 4.1\% on C even though RMS curl error fell on both grids. Applications sensitive to local extrema should examine the maximum alongside the area-weighted statistic.\par
+
+% -------- Section 10 --------
+\sect{10}{Discussion and conclusions}
+\subhead{10.1 ~ How closely does the implementation commute?}
+At 1,500 km, the Fortran implementation of FlowSieve~[\hyperlink{ref2}{2}] closely approximates Aluie's commutation identities~[\hyperlink{ref1}{1}] for ERA5, GLORYS and MOM6. Across both derivatives and grids, all 12 relative RMS errors are below 0.1\% for potential filtering and above 1\% for component filtering. Even on the global analytical field without coastlines, relative RMS errors from potential filtering range from 0.0155\% to 0.0438\%.\par
+ROMS shows why the two derivatives must be tested separately. For the $\sigma$ layer on C, filtering potentials improves curl but increases divergence error by a factor of 4.21. The unfiltered eastward velocity fit has an RMS error of only 1.08 $\times 10^{-12}$ m/s. An accurate velocity fit alone therefore does not establish discrete commutation. These results describe one filter diameter and one record per dataset.\par
+The A and C grids do not represent independent observations. ERA5, GLORYS and ROMS start at centers, whereas MOM6 starts on faces. Comparing the two layouts therefore tests how the implementation handles both the grid transfer and the derivative stencil. It does not establish that one grid is intrinsically more accurate.\par
+The error percentages in Table 2 cannot be read as percentages of energy lost or gained. In the pressure-work example of Section 1.3, the net effect depends on where the signed divergence error coincides with high or low pressure. An RMS error alone contains no information about that correlation.\par
+\subhead{10.2 ~ Tests that would distinguish possible causes}
+\textbf{Separate the stencil from the data.} On the ROMS coordinates, prescribe smooth $\phi$ and $\psi$, generate C faces with the same reconstruction operator, and compare the commutator with and without the fitted decomposition. Vary the grid spacing while holding the physical kernel fixed. This would test whether the error survives removal of the fit.\par
+\textbf{Separate coastlines from grid geometry.} Stratify errors by distance to land, including a group whose full kernel lies over water wherever such points exist. Compare actual and idealized rectilinear metrics on identical manufactured fields. These are proposed controls, not evidence that a particular cause has been established.\par
+\textbf{Measure scaling separately.} Repeat identical launches on one, two and four nodes, with the same node type, rank placement, data and diagnostics. Report medians and variation for each phase and obtain the full job elapsed time from Slurm. This run alone cannot measure speedup.\par
+\subhead{10.3 ~ Data and reproducibility}
+The analysis uses the archived results~[\hyperlink{ref6}{6}] of Stellar AMD job 3088163, started 30 December 2026 at 04:44:16 UTC. The compact archive contains settings, solver and filter logs, diagnostic tables and maps. No solver or filter was rerun. The published result tables and run instructions accompany the code. The supplied timing ledger records all 56 launches. Reproducing the external cases requires the original NetCDF records.\par
+\subhead{10.4 ~ Regional data sources}
+The two question marks in Section 3.4 flag missing citations for the regional simulations. The ROMS and MOM6 references describe the models, not the specific runs. The dates, variables and grid sizes come from the supplied NetCDF records.\par
+\clearpage\pdfbookmark[1]{References}{references}
+{\fontsize{21}{24}\selectfont\color{ink}References\par}
+\begingroup\sffamily\fontsize{9.4}{11.4}\selectfont\color{muted}\raggedright\setlength{\parskip}{4pt}
+\par\addvspace{8pt}{\color{teal}\bfseries\normalsize Spherical filtering and numerical methods\par}
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref1}{\textbf{[1]}}}Aluie, H. (2019). \href{https://doi.org/10.1007/s13137-019-0123-9}{Convolutions on the sphere: commutation with differential operators.} \textit{GEM -- International Journal on Geomathematics 10, 9.} \href{https://doi.org/10.1007/s13137-019-0123-9}{\mbox{doi:10.1007/s13137-019-0123-9}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref2}{\textbf{[2]}}}Storer, B. A. \& Aluie, H. (2023). \href{https://doi.org/10.21105/joss.04277}{FlowSieve: A Coarse-Graining Utility for Geophysical Flows on the Sphere.} \textit{Journal of Open Source Software 8(84), 4277.} \href{https://doi.org/10.21105/joss.04277}{\mbox{doi:10.21105/joss.04277}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref3}{\textbf{[3]}}}Teeraratkul, C. \& Aluie, H. (2026). \href{https://arxiv.org/abs/2610.26896}{Commutative Coarse-graining on the Sphere.} \textit{Preprint, arXiv:2610.26896.}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref4}{\textbf{[4]}}}Arakawa, A. \& Lamb, V. R. (1977). \href{https://doi.org/10.1016/B978-0-12-460817-7.50009-4}{Computational design of the basic dynamical processes of the UCLA general circulation model.} \textit{Methods in Computational Physics 17, 173--265.} \href{https://doi.org/10.1016/B978-0-12-460817-7.50009-4}{\mbox{doi:10.1016/B978-0-12-460817-7.50009-4}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref5}{\textbf{[5]}}}Ringler, T. D., Thuburn, J., Klemp, J. B. \& Skamarock, W. C. (2010). \href{https://doi.org/10.1016/j.jcp.2009.12.007}{A unified approach to energy conservation and potential vorticity dynamics for arbitrarily-structured C-grids.} \textit{Journal of Computational Physics 229, 3065--3090.} \href{https://doi.org/10.1016/j.jcp.2009.12.007}{\mbox{doi:10.1016/j.jcp.2009.12.007}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref6}{\textbf{[6]}}}FlowSieve Fortran: implementation, tests and Stellar results. \textit{Stellar AMD job 3088163.}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref7}{\textbf{[7]}}}Balay, S., Gropp, W. D., McInnes, L. C. \& Smith, B. F. (1997). \href{https://doi.org/10.1007/978-1-4612-1986-6\_8}{Efficient management of parallelism in object-oriented numerical software libraries.} \textit{Modern Software Tools for Scientific Computing, 163--202.} \href{https://doi.org/10.1007/978-1-4612-1986-6\_8}{\mbox{doi:10.1007/978-1-4612-1986-6\_8}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref8}{\textbf{[8]}}}Aluie, H., Hecht, M. \& Vallis, G. K. (2018). \href{https://doi.org/10.1175/JPO-D-17-0100.1}{Mapping the energy cascade in the North Atlantic Ocean: The coarse-graining approach.} \textit{Journal of Physical Oceanography 48, 225--244.} \href{https://doi.org/10.1175/JPO-D-17-0100.1}{\mbox{doi:10.1175/JPO-D-17-0100.1}}\par
+\par\addvspace{8pt}{\color{teal}\bfseries\normalsize Reanalyses and ocean models\par}
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref9}{\textbf{[9]}}}Hersbach, H. et al. (2020). \href{https://doi.org/10.1002/qj.3803}{The ERA5 global reanalysis.} \textit{Quarterly Journal of the Royal Meteorological Society 146, 1999--2049.} \href{https://doi.org/10.1002/qj.3803}{\mbox{doi:10.1002/qj.3803}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref10}{\textbf{[10]}}}Copernicus Climate Change Service. \href{https://doi.org/10.24381/cds.adbb2d47}{ERA5 hourly data on single levels from 1940 to present.} \textit{Climate Data Store, dataset.} \href{https://doi.org/10.24381/cds.adbb2d47}{\mbox{doi:10.24381/cds.adbb2d47}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref11}{\textbf{[11]}}}Lellouche, J.-M. et al. (2021). \href{https://doi.org/10.3389/feart.2021.698876}{The Copernicus Global 1/12$^\circ$ Oceanic and Sea Ice GLORYS12 Reanalysis.} \textit{Frontiers in Earth Science 9, 698876.} \href{https://doi.org/10.3389/feart.2021.698876}{\mbox{doi:10.3389/feart.2021.698876}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref12}{\textbf{[12]}}}Copernicus Marine Service. \href{https://doi.org/10.48670/moi-00021}{Global Ocean Physics Reanalysis.} \textit{GLORYS12V1.} \href{https://doi.org/10.48670/moi-00021}{\mbox{doi:10.48670/moi-00021}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref13}{\textbf{[13]}}}Shchepetkin, A. F. \& McWilliams, J. C. (2005). \href{https://doi.org/10.1016/j.ocemod.2004.08.002}{The regional oceanic modeling system (ROMS): a split-explicit, free-surface, topography-following-coordinate oceanic model.} \textit{Ocean Modelling 9, 347--404.} \href{https://doi.org/10.1016/j.ocemod.2004.08.002}{\mbox{doi:10.1016/j.ocemod.2004.08.002}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref14}{\textbf{[14]}}}Adcroft, A. et al. (2019). \href{https://doi.org/10.1029/2019MS001726}{The GFDL Global Ocean and Sea Ice Model OM4.0: Model description and simulation features.} \textit{Journal of Advances in Modeling Earth Systems 11, 3167--3211.} \href{https://doi.org/10.1029/2019MS001726}{\mbox{doi:10.1029/2019MS001726}}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref15}{\textbf{[15]}}}MOM6 developers. \href{https://mom6.readthedocs.io/en/main/Discrete\_Grids.html}{Discrete Horizontal and Vertical Grids.} \textit{MOM6 documentation, horizontal staggering and indexing.}\par
+\par\addvspace{8pt}{\color{teal}\bfseries\normalsize Computing resources and software\par}
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref16}{\textbf{[16]}}}Princeton Research Computing. \href{https://researchcomputing.princeton.edu/systems/stellar}{Stellar.} \textit{System documentation, AMD and Intel partitions.}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref17}{\textbf{[17]}}}Gabriel, E. et al. (2004). \href{https://www.open-mpi.org/papers/euro-pvmmpi-2004-overview/}{Open MPI: Goals, concept, and design of a next generation MPI implementation.} \textit{EuroPVM/MPI, 97--104.}\par
+\noindent\hangindent=23pt\hangafter=1\makebox[23pt][l]{\hypertarget{ref18}{\textbf{[18]}}}NSF Unidata. \href{https://doi.org/10.5065/D6H70CW6}{Network Common Data Form (netCDF).} \textit{Software and data access libraries.} \href{https://doi.org/10.5065/D6H70CW6}{\mbox{doi:10.5065/D6H70CW6}}\par
+\endgroup
+\clearpage\pdfbookmark[1]{H7. Analytical harmonic, AtoA}{H7}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H7\par}
+{\fontsize{19}{21}\selectfont Analytical harmonic \enspace $A\to A$\par}
+\legendtext{Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/analytical_AtoA_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.363803/0.899001/b,0.692237/0.899001/c,0.035829/0.416204/d,0.363803/0.416204/e,0.692237/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/analytical_AtoA_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$2.462\times10^{-13}$ & $2.286\times10^{-13}$ & $1.886\times10^{-21}$ & $1.879\times10^{-21}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H8. ERA5 wind, AtoA}{H8}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H8\par}
+{\fontsize{19}{21}\selectfont ERA5 wind \enspace $A\to A$\par}
+\legendtext{Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/era5_AtoA_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.362425/0.899001/b,0.689022/0.899001/c,0.035829/0.416204/d,0.362425/0.416204/e,0.689022/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/era5_AtoA_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$4.942\times10^{-12}$ & $4.760\times10^{-12}$ & $4.370\times10^{-19}$ & $5.129\times10^{-19}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H9. GLORYS currents, AtoA}{H9}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H9\par}
+{\fontsize{19}{21}\selectfont GLORYS currents \enspace $A\to A$\par}
+\legendtext{Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/glorys_AtoA_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.365641/0.899001/b,0.695452/0.899001/c,0.035829/0.416204/d,0.365641/0.416204/e,0.695452/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/glorys_AtoA_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$3.725\times10^{-13}$ & $3.525\times10^{-13}$ & $8.305\times10^{-20}$ & $2.605\times10^{-20}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H10. ROMS barotropic flow, AtoA}{H10}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H10\par}
+{\fontsize{19}{21}\selectfont ROMS barotropic flow \enspace $A\to A$\par}
+\legendtext{Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/roms_AtoA_barotropic_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.367478/0.899001/b,0.699127/0.899001/c,0.035829/0.416204/d,0.367478/0.416204/e,0.699127/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/roms_AtoA_barotropic_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.548209/0.901221/h,0.052342/0.418424/i,0.548209/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$7.199\times10^{-14}$ & $8.148\times10^{-14}$ & $5.021\times10^{-21}$ & $3.391\times10^{-21}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H11. ROMS sigma layer, AtoA}{H11}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H11\par}
+{\fontsize{19}{21}\selectfont ROMS sigma layer \enspace $A\to A$\par}
+\legendtext{Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/roms_AtoA_sigma_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.365641/0.899001/b,0.695452/0.899001/c,0.035829/0.416204/d,0.365641/0.416204/e,0.695452/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/roms_AtoA_sigma_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$1.577\times10^{-13}$ & $1.655\times10^{-13}$ & $1.872\times10^{-19}$ & $7.828\times10^{-20}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H12. MOM6 surface currents, AtoA}{H12}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H12\par}
+{\fontsize{19}{21}\selectfont MOM6 surface currents \enspace $A\to A$\par}
+\legendtext{Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/mom6_AtoA_velocity_reconstruction.jpg}{0.029858/0.899001/a,0.359669/0.899001/b,0.689481/0.899001/c,0.029858/0.416204/d,0.359669/0.416204/e,0.689481/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/mom6_AtoA_decomposed_field_diagnostics.jpg}{0.043388/0.901221/g,0.542700/0.901221/h,0.043388/0.418424/i,0.542700/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$1.909\times10^{-13}$ & $1.623\times10^{-13}$ & $1.138\times10^{-18}$ & $8.631\times10^{-19}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H13. Analytical harmonic, AtoC}{H13}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H13\par}
+{\fontsize{19}{21}\selectfont Analytical harmonic \enspace $A\to C$\par}
+\legendtext{The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/analytical_AtoC_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.363803/0.899001/b,0.692237/0.899001/c,0.035829/0.416204/d,0.363803/0.416204/e,0.692237/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/analytical_AtoC_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$1.249\times10^{-13}$ & $1.891\times10^{-13}$ & $9.207\times10^{-22}$ & $6.534\times10^{-22}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H14. ERA5 wind, AtoC}{H14}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H14\par}
+{\fontsize{19}{21}\selectfont ERA5 wind \enspace $A\to C$\par}
+\legendtext{The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/era5_AtoC_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.363803/0.899001/b,0.692237/0.899001/c,0.035829/0.416204/d,0.363803/0.416204/e,0.692237/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/era5_AtoC_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$5.035\times10^{-12}$ & $3.590\times10^{-12}$ & $2.605\times10^{-19}$ & $1.619\times10^{-20}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H15. GLORYS currents, AtoC}{H15}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H15\par}
+{\fontsize{19}{21}\selectfont GLORYS currents \enspace $A\to C$\par}
+\legendtext{The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/glorys_AtoC_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.365641/0.899001/b,0.695452/0.899001/c,0.035829/0.416204/d,0.365641/0.416204/e,0.695452/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/glorys_AtoC_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$4.583\times10^{-13}$ & $6.302\times10^{-13}$ & $1.039\times10^{-19}$ & $7.874\times10^{-22}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H16. ROMS barotropic flow, AtoC}{H16}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H16\par}
+{\fontsize{19}{21}\selectfont ROMS barotropic flow \enspace $A\to C$\par}
+\legendtext{The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/roms_AtoC_barotropic_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.367478/0.899001/b,0.699127/0.899001/c,0.035829/0.416204/d,0.367478/0.416204/e,0.699127/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/roms_AtoC_barotropic_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.548209/0.901221/h,0.052342/0.418424/i,0.548209/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$1.057\times10^{-13}$ & $9.128\times10^{-14}$ & $2.535\times10^{-20}$ & $1.800\times10^{-22}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H17. ROMS sigma layer, AtoC}{H17}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H17\par}
+{\fontsize{19}{21}\selectfont ROMS sigma layer \enspace $A\to C$\par}
+\legendtext{The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/roms_AtoC_sigma_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.365641/0.899001/b,0.695452/0.899001/c,0.035829/0.416204/d,0.365641/0.416204/e,0.695452/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/roms_AtoC_sigma_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$1.428\times10^{-12}$ & $1.068\times10^{-12}$ & $4.317\times10^{-20}$ & $2.674\times10^{-21}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H18. Analytical harmonic, CtoA}{H18}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H18\par}
+{\fontsize{19}{21}\selectfont Analytical harmonic \enspace $C\to A$\par}
+\legendtext{The solver fits faces, then transfers the split to centers. The centered derivative need not preserve the cancellation obtained by summing fluxes on the original faces.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/analytical_CtoA_velocity_reconstruction.jpg}{0.035829/0.899001/a,0.363803/0.899001/b,0.692237/0.899001/c,0.035829/0.416204/d,0.363803/0.416204/e,0.692237/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/analytical_CtoA_decomposed_field_diagnostics.jpg}{0.052342/0.901221/g,0.551653/0.901221/h,0.052342/0.418424/i,0.551653/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$1.244\times10^{-13}$ & $1.338\times10^{-13}$ & $6.521\times10^{-10}$ & $1.103\times10^{-21}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\clearpage\pdfbookmark[1]{H19. MOM6 surface currents, CtoA}{H19}
+\begingroup\setlength{\parskip}{2pt}
+{\sffamily\small\bfseries\color{teal}Appendix A \quad / \quad Plate H19\par}
+{\fontsize{19}{21}\selectfont MOM6 surface currents \enspace $C\to A$\par}
+\legendtext{The solver fits faces, then transfers the split to centers. The centered derivative need not preserve the cancellation obtained by summing fluxes on the original faces.}
+\noindent\makebox[\linewidth][c]{\panelimage{1.0}{figures/mom6_CtoA_velocity_reconstruction.jpg}{0.029858/0.899001/a,0.359669/0.899001/b,0.689481/0.899001/c,0.029858/0.416204/d,0.359669/0.416204/e,0.689481/0.416204/f}}\par
+\legendtext{\textbf{Velocity (m/s).} \textbf{(a)} Input eastward velocity. \textbf{(b)} Reconstructed eastward velocity. \textbf{(c)} Eastward error, \textbf{(b)} minus \textbf{(a)}.\newline\textbf{(d)} Input northward velocity. \textbf{(e)} Reconstructed northward velocity. \textbf{(f)} Northward error, \textbf{(e)} minus \textbf{(d)}.}
+\noindent\makebox[\linewidth][c]{\panelimage{0.93}{figures/mom6_CtoA_decomposed_field_diagnostics.jpg}{0.043388/0.901221/g,0.542700/0.901221/h,0.043388/0.418424/i,0.542700/0.418424/j}}\par
+\legendtext{\textbf{Derivative checks (s$^{-1}$).} \textbf{(g)} Input divergence. \textbf{(h)} Divergence of the divergence-free velocity.\newline\textbf{(i)} Input vertical curl. \textbf{(j)} Vertical curl of the curl-free velocity. Each panel has its own color scale.}
+\par\noindent\begingroup\sffamily\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.22}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cccc@{}}\toprule
+RMS $u$ error (m/s) & RMS $v$ error (m/s) & RMS $D_\psi$ (s$^{-1}$) & RMS $Z_\phi$ (s$^{-1}$) \\
+$2.836\times10^{-13}$ & $1.930\times10^{-13}$ & $8.381\times10^{-7}$ & $2.550\times10^{-18}$ \\ \bottomrule
+\end{tabular*}\par\endgroup\endgroup
+\end{document}

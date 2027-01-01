@@ -1,0 +1,1519 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FlowSieve Fortran: A Parallel Framework for Coarse-Graining Vector Fields on the Sphere</title><meta name="author" content="FlowSieve contributors"><style>
+*{box-sizing:border-box}body{margin:0;background:#e6ebed;color:#182f3c;font:16px/1.43 Georgia,"Times New Roman",serif}article{background:white;width:816px;min-height:1056px;padding:42px 57px 39px;margin:26px auto;display:flex;flex-direction:column;box-shadow:0 2px 15px #22384515}main{flex:1}footer{display:flex;justify-content:space-between;align-items:center;color:#55707c;font:11px Arial,sans-serif;letter-spacing:.075em}footer{margin-top:19px;border-top:1px solid #abc1c7;padding-top:11px}h1,h2{font-weight:normal;line-height:1.09;color:#112f40;letter-spacing:-.023em;margin:0 0 16px}h1{font-size:39px}h2{font-size:31px}h3{font:bold 14px/1.3 Arial,sans-serif;color:#006b69;margin:17px 0 5px}.deck{font:17px/1.4 Arial,sans-serif;color:#466575;margin:0 0 21px}p{margin:0 0 10px}a{color:#006666;text-decoration:underline;text-underline-offset:2px}strong,b{color:#12394b}.abs{border-left:3px solid #007b75;padding:0 0 0 17px;margin:0 0 18px;font-size:15.7px}.abs b,.cap b,figcaption b,.note b{font:bold 12px Arial;color:#006965}.eq{display:flex;align-items:center;justify-content:space-between;text-align:center;margin:8px 0 12px;padding:9px 13px;background:#f1f6f6;font:18px/1.45 'Times New Roman',serif}.eq span{flex:1}.eq small{font:12px Arial;color:#617883}sub,sup{line-height:0;font-size:.74em}table{border-collapse:collapse;width:100%;font:13px/1.28 Arial,sans-serif;font-variant-numeric:tabular-nums;margin:6px 0 10px}td,th{padding:5px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid #d9e3e4}th{font-size:12px;color:#fff;background:#1d4153;font-weight:600}td:first-child,th:first-child{text-align:left}tr:nth-child(even){background:#f3f7f8}.dense td,.dense th{font-size:12.3px;padding:4.5px 4px}.sum tr:last-child{font-weight:bold;border-top:2px solid #7c999f}.pairs td:nth-child(4),.pairs td:nth-child(7){color:#006e68;font-weight:bold}.pairs tr:nth-child(8) td:nth-child(4),.warn{color:#a83c18;font-weight:bold}.cap,figcaption,.note,.refs{font:13.2px/1.42 Arial,sans-serif;color:#415c6a}.cap{margin:14px 0 5px}figcaption{margin:6px 0 12px}figure{margin:12px 0 0}svg,img{display:block;width:100%;height:auto}figure>a{display:block}figcaption a{display:inline;white-space:nowrap}code{font:12px Menlo,monospace;overflow-wrap:anywhere}.refs{overflow-wrap:anywhere}.refs p{margin:0 0 7px;padding-left:29px;text-indent:-29px}.refs p b{display:inline-block;width:26px;text-indent:0}.refs p:target{background:#eef4f5}.refs h3{margin:13px 0 7px}.note{margin:7px 0 10px}.links{margin:0 auto;padding:12px 0;width:816px;display:flex;justify-content:space-between;flex-wrap:wrap;font:13px Arial;gap:7px}.links a{text-decoration:none}.tight{font-size:15px}.legend{font:13px Arial;color:#47616b}.compact td{padding:3.9px 5px;font-size:12.2px}.compact th{font-size:11.6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}.two p{font-size:15px}.two h3{margin-top:10px}
+@page{size:letter;margin:0}@media print{body{font-size:14.4px;line-height:1.34}h2{font-size:28px}h3{margin-top:12px}.cap,figcaption,.note,.refs{font-size:12.4px}td,th,.dense td,.dense th,.compact td{padding:4px}.eq{font-size:17px}.abs{font-size:14px}}@media print{html,body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}article{box-shadow:none;margin:0;break-after:page;page-break-after:always}article:last-child{break-after:auto;page-break-after:auto}.links{display:none}a{color:inherit;text-decoration:none}}@media screen and (max-width:820px){article,.links{width:100%;padding:22px 16px;margin:0 auto 12px;min-height:auto}main{min-width:0}table{display:block;overflow:auto}footer{font-size:9px;gap:8px}h1{font-size:32px}.two{grid-template-columns:1fr;gap:0}.eq{font-size:16px}}
+.overbar{display:inline-block;border-top:1px solid currentColor;line-height:1.02;vertical-align:baseline}.pairs th[colspan],.compact th[colspan]{text-align:center;border-right:2px solid white}.pairs th[scope=col],.compact th[scope=col]{background:#006f6b;padding:4px}
+h1{font-size:34px;text-wrap:balance}.deck{text-wrap:balance}
+article[id^="H"] h2{font-size:26px;margin:6px 0}article[id^="H"] figure{margin:7px 0}
+article[id^="H"] .cap{margin-top:0}article[id^="H"] .note{font:13px/1.35 Arial;color:#415c6a}
+article[id^="H"] figcaption{font:12px/1.35 Arial;margin:5px 0}
+@media print{article[id^="H"] .derivatives{max-width:630px}article[id^="H"] table{font-size:12px}#derivatives .eq{padding:4px;margin:6px 0}}
+@media screen and (max-width:820px){h1{font-size:28px}}
+.byline{color:#006f6b;font:bold 14px Arial;margin:10px 0 16px}
+.panels{position:relative;width:100%;margin:0 auto}
+.panels svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.panels.derivatives{width:93%}
+.byline span{font-weight:400;color:#435d69;margin-left:4px}.cap.review{background:#eef4f5;color:#163345;padding:10px 12px;line-height:1.35}
+</style>
+
+</head><body>
+<nav class="links" aria-label="Report sections"><a href="#p1">1 Overview</a><a href="#physics">Flow budgets</a><a href="#p2">2 Theory</a><a href="#p3">3 Methods</a><a href="#fields">Fields</a><a href="#derivatives">Operators</a><a href="#p4">4 Errors</a><a href="#byfield">Table 2</a><a href="#p5">5 Maps</a><a href="#p6">6 Validation</a><a href="#H1">Plates</a><a href="#p7">7 Performance</a><a href="#p8">8 Run times</a><a href="#p9">9 Absolute errors</a><a href="#p10">10 Discussion</a><a href="#references">References</a><a href="#H7">Appendix A</a></nav>
+<article id="p1">
+<main>
+<h1>FlowSieve Fortran: A Parallel Framework for Coarse-Graining Vector Fields on the Sphere</h1><div class="deck">Towards a vector filter that commutes with spatial derivatives<br>Divergence and curl tests on longitude–latitude A and C grids</div>
+<div class="byline">FlowSieve contributors <span>· Prepared with OpenAI Codex (GPT-6.3 Astra)</span></div><div class="abs"><b>Abstract.</b> FlowSieve Fortran implements a discrete approximation to Aluie’s generalized spherical convolution&nbsp;[<a href="#ref1">1</a>]. It filters the two Helmholtz potentials in parallel, following the FlowSieve vector filtering method&nbsp;[<a href="#ref2">2</a>]. We measure how closely filtering commutes with horizontal divergence and vertical curl on collocated A grids and staggered C grids using ERA5 winds and GLORYS, ROMS and MOM6 currents. At 1,500 km, filtering Helmholtz potentials instead of velocity components reduced relative RMS commutation error in 9 of 10 divergence tests and all 10 curl tests. Across all 10 field-grid pairs, the median reduction was 99.4% for divergence and 95.9% for curl. Only near-surface ROMS divergence on the C grid showed an increase, from 1.06% to 4.48%.</div>
+<h3>1 &nbsp; From spherical convolution to FlowSieve Fortran</h3>
+<p>Does a broad ocean current supply kinetic energy to the smaller eddies it carries, or do the eddies feed the current? To study that exchange, we use coarse-graining to separate motions by scale&nbsp;[<a href="#ref8">8</a>]. A filter of diameter <i>ℓ</i> smooths the velocity field, leaving a large-scale flow <span class="overbar"><b>u</b></span><sub>ℓ</sub> and a residual <b>u</b> − <span class="overbar"><b>u</b></span><sub>ℓ</sub>. The challenge is to separate the scales without introducing artificial convergence or rotation.</p>
+<p>Consider a current with zero horizontal divergence. If filtering commutes with divergence, the filtered current also has zero divergence. On a sphere, averaging eastward and northward velocities separately can violate this constraint because the local basis varies from point to point&nbsp;[<a href="#ref3">3</a>]. Aluie&nbsp;[<a href="#ref1">1</a>] defined a spherical vector convolution that commutes with both divergence and curl. Following Storer and Aluie&nbsp;[<a href="#ref2">2</a>], FlowSieve Fortran approximates this convolution by filtering the velocity potential and streamfunction, then reconstructing the current.</p>
+<h3>1.1 &nbsp; What changes on a grid?</h3>
+<p>Exact commutation on the full sphere does not guarantee exact commutation on a grid. The filter uses weighted sums and the derivatives use finite differences. The sampling locations also differ: an A grid stores both velocity components together, whereas a C grid stores them on different cell faces&nbsp;[<a href="#ref4">4</a>].</p>
+<p>We quantify the discrepancy on each grid by comparing two calculations. We first differentiate the velocity and filter the resulting divergence or vertical curl. We then reverse the order, filtering the velocity before taking the same derivative.</p>
+<h3>1.2 &nbsp; Separating reconstruction from filtering</h3>
+<p>The potential method introduces a step that component-wise filtering does not require: fitting a velocity potential and a streamfunction to the input. We test that fit separately by reconstructing the unfiltered velocity and checking the divergence of its rotational part and the curl of its gradient part.</p>
+<p>A spherical harmonic provides a controlled test without coastlines. The wind and ocean records then let us examine global and regional domains, coastal masks and transfers between grids. Each comparison uses the same 1,500 km filter diameter and the same scoring region for both methods.</p>
+<div class="cap review"><b>Disclaimer.</b> Manual review of the numerical results, text and figures is ongoing. Verify the findings independently before use. No responsibility is accepted for the consequences of using this report. When reporting a suspected error, cite the page, equation, table or figure.</div>
+</main>
+<footer><span>FlowSieve Fortran</span><span>30 December 2026 &nbsp; · &nbsp; 01 / 34</span></footer>
+</article>
+<article id="physics">
+<main>
+<h2>1.3 &nbsp; Why commutation matters for flow budgets</h2>
+<p>Consider a patch of ocean that loses water through its boundary. After coarse-graining, the change in water stored in the patch should still agree with the net transport across its boundary. Commutation is what lets us write that balance using the filtered transport&nbsp;[<a href="#ref1">1</a>].</p>
+<h3>Mass continuity and vorticity</h3>
+<p>Let <i>h</i> be layer thickness and <b>F</b> = <i>h</i><b>u</b> the horizontal volume transport per unit width. For a layer with no sources or sinks, applying a fixed, time-independent filter gives</p>
+<div class="eq"><span>∂<sub>t</sub><i>h</i> + ∇<sub>s</sub> · <b>F</b> = 0 &nbsp; ⇒ &nbsp; ∂<sub>t</sub><span class="overbar"><i>h</i></span><sub>ℓ</sub> + ∇<sub>s</sub> · <span class="overbar"><b>F</b></span><sub>ℓ</sub> = −<i>e</i><sub>div</sub>(<b>F</b>).</span></div>
+<p>Here the error is the filtered divergence minus the divergence of the filtered transport, as in Equation (6). If it vanishes, the filtered balance has no artificial source or sink. The quantity to filter is the full transport: multiplying filtered thickness by filtered velocity generally misses their spatial covariance.</p>
+<p>The same principle applies to rotation. If filtering commutes with vertical curl, the vorticity inferred from the filtered current equals the filtered vorticity of the original current. In particular, an irrotational flow remains irrotational&nbsp;[<a href="#ref1">1</a>].</p>
+<h3>Pressure work and kinetic energy</h3>
+<p>Consider a horizontally divergence-free flow of constant density ρ on a closed sphere. If filtering commutes with the pressure gradient, the pressure work per unit mass is</p>
+<div class="eq"><span>−<span class="overbar"><b>u</b></span><sub>ℓ</sub> · ∇<sub>s</sub>(<span class="overbar"><i>p</i></span><sub>ℓ</sub>/ρ) = −∇<sub>s</sub> · [(<span class="overbar"><i>p</i></span><sub>ℓ</sub>/ρ) <span class="overbar"><b>u</b></span><sub>ℓ</sub>] + (<span class="overbar"><i>p</i></span><sub>ℓ</sub>/ρ) ∇<sub>s</sub> · <span class="overbar"><b>u</b></span><sub>ℓ</sub>.</span></div>
+<p>The first term redistributes energy and integrates to zero over the sphere. With exact divergence commutation, the second term vanishes pointwise. Otherwise it equals −(<span class="overbar"><i>p</i></span><sub>ℓ</sub>/ρ) <i>e</i><sub>div</sub>(<b>u</b>) and can look like local energy production or loss. This example does not assume that the observed winds or ocean layers are horizontally divergence-free.</p>
+<h3>Physical transfer between scales</h3>
+<p>The kinetic energy of the filtered velocity, |<span class="overbar"><b>u</b></span><sub>ℓ</sub>|²/2, generally differs from the filtered kinetic energy, <span class="overbar">|<b>u</b>|²</span><sub>ℓ</sub>/2. Two opposing currents can nearly cancel in a velocity average even though both carry energy.</p>
+<p>Following the coarse-grained energy balance&nbsp;[<a href="#ref8">8</a>], assume compatible vector and tensor filters&nbsp;[<a href="#ref1">1</a>]. For incompressible flow, the subfilter stress and the rate of energy transfer per unit mass are</p>
+<div class="eq"><span><b>τ</b><sub>ℓ</sub> = <span class="overbar"><b>u</b> ⊗ <b>u</b></span><sub>ℓ</sub> − <span class="overbar"><b>u</b></span><sub>ℓ</sub> ⊗ <span class="overbar"><b>u</b></span><sub>ℓ</sub>, &nbsp;&nbsp; Π<sub>ℓ</sub> = −<b>τ</b><sub>ℓ</sub> : ∇<sub>s</sub><span class="overbar"><b>u</b></span><sub>ℓ</sub>.</span></div>
+<p>The outer product forms the momentum flux per unit density. The colon sums products of corresponding tensor components. A positive Π<sub>ℓ</sub> removes energy from the resolved motion and adds it to the smaller scales. The two contributions cancel in the combined budget. A negative value reverses the transfer. Conservation therefore does not require energy at each scale to remain constant.</p>
+<p><b>Scope of the tests.</b> We measure divergence and curl commutation, not energy conservation. Closing an energy budget also requires consistent momentum fluxes, boundary terms, forcing and dissipation.</p>
+</main>
+<footer><span>1.3 · Physical interpretation</span><span>30 December 2026 &nbsp; · &nbsp; 02 / 34</span></footer>
+</article>
+<article id="p2">
+<main>
+<h2>2   ·   Why spherical convolution commutes</h2>
+<p>Let <b>u</b> be a smooth tangential velocity on a sphere of radius <i>R</i>. Here ∇<sub>s</sub> denotes the surface gradient and <b>r̂</b> the outward radial unit vector. An overbar with subscript ℓ denotes filtering at diameter ℓ. For a scalar <i>q</i>,</p>
+<div class="eq"><span><span class="overbar">q</span><sub>ℓ</sub>(x) = ∫ G<sub>ℓ</sub>(d(x,y)) q(y) dA<sub>y</sub> / ∫ G<sub>ℓ</sub>(d(x,y)) dA<sub>y</sub></span><small>(1)</small></div>
+<p>Here <i>d</i> is great-circle distance and both integrals cover the sphere. The kernel G<sub>ℓ</sub> is zonal: it depends on separation, not on the location or orientation of the pair. Its integral is independent of the target. For this class of kernels, Aluie&nbsp;[<a href="#ref1">1</a>, Proposition 1] proved the commutation identities used below.</p>
+<h3>2.1 &nbsp; Aluie’s vector filter in terms of scalar potentials</h3>
+<p>For a general vector field on the sphere, Aluie&nbsp;[<a href="#ref1">1</a>, Proposition 2] expresses the vector convolution in terms of three scalar convolutions: one for the radial component and one for each of the two potentials describing the tangential field. Here the velocity is horizontal, so its radial component vanishes. The Helmholtz decomposition of this tangential field uses a velocity potential φ and a streamfunction ψ, each determined up to a constant. Define the clockwise rotation <i>J</i> of a tangent vector <i>a</i> by <i>Ja</i> = <i>a</i> × r̂. With the sign convention used by FlowSieve Fortran,</p>
+<div class="eq"><span><b>u</b> = −∇<sub>s</sub>φ + J∇<sub>s</sub>ψ, &nbsp;&nbsp; <span class="overbar"><b>u</b></span><sub>ℓ</sub> = −∇<sub>s</sub><span class="overbar">φ</span><sub>ℓ</sub> + J∇<sub>s</sub><span class="overbar">ψ</span><sub>ℓ</sub>.</span><small>(2)</small></div>
+<p>The gradient is curl-free and the rotated gradient is divergence-free. Thus ∇<sub>s</sub> · <b>u</b> = −Δ<sub>s</sub>φ and <b>r̂</b> · (∇<sub>s</sub> × <b>u</b>) = −Δ<sub>s</sub>ψ, where Δ<sub>s</sub> is the Laplace–Beltrami operator.</p>
+<h3>2.2 &nbsp; Divergence and vertical curl</h3>
+<p>For a spherical harmonic of degree <i>n</i> and order <i>m</i>, the scalar filter multiplies each coefficient by a factor <i>g</i><sub>n</sub> independent of <i>m</i>. The spherical Laplacian multiplies it by −<i>n</i>(<i>n</i>+1)/<i>R</i>². The two spectral multipliers commute&nbsp;[<a href="#ref1">1</a>]. Applying this observation to Eq. 2 gives</p>
+<div class="eq"><span style="line-height:1.9">Horizontal divergence: &nbsp; ∇<sub>s</sub> · <span class="overbar"><b>u</b></span><sub>ℓ</sub> = −Δ<sub>s</sub><span class="overbar">φ</span><sub>ℓ</sub> = <span class="overbar">∇<sub>s</sub> · <b>u</b></span><sub>ℓ</sub>,<br>Vertical curl: &nbsp; <b>r̂</b> · (∇<sub>s</sub> × <span class="overbar"><b>u</b></span><sub>ℓ</sub>) = −Δ<sub>s</sub><span class="overbar">ψ</span><sub>ℓ</sub> = <span class="overbar"><b>r̂</b> · (∇<sub>s</sub> × <b>u</b>)</span><sub>ℓ</sub>.</span><small>(3)</small></div>
+<p>Equation 2 defines the continuum filter. Equation 3 gives the identities we test. FlowSieve Fortran fits φ and ψ once, convolves each with the same scalar kernel and reconstructs velocity&nbsp;[<a href="#ref1">1</a>, <a href="#ref2">2</a>]. It uses spatial quadrature rather than spherical harmonic transforms. Filtering eastward and northward velocities separately serves as the control&nbsp;[<a href="#ref3">3</a>].</p>
+<h3>2.3 &nbsp; What changes on a numerical grid</h3>
+<p>For a fixed zonal kernel, the denominator in Equation 1 is constant on the full sphere&nbsp;[<a href="#ref1">1</a>]. A fixed radial cutoff preserves this symmetry. In Equation 5, however, the sum of the weights can vary with the target because the grid samples the kernel unevenly or a regional boundary clips its support. Normalizing each sum preserves constants but does not ensure commutation.</p>
+<h3>2.4 &nbsp; What the discrete test measures</h3>
+<p>If the velocity fit is exact and the discrete cross terms vanish, the divergence test measures whether filtering commutes with the discrete Laplacian on φ. The curl test does the same for ψ. On a C grid these potentials occupy different locations, so the two errors need not track each other.</p>
+</main>
+<footer><span>2   ·   Why spherical convolution commutes</span><span>30 December 2026 &nbsp; · &nbsp; 03 / 34</span></footer>
+</article>
+<article id="p3">
+<main>
+<h2>3   ·   Testing the implementation on A and C grids</h2>
+<p>We test five geophysical fields on longitude-latitude grids using the Arakawa A and C layouts&nbsp;[<a href="#ref4">4</a>]. The A grid stores both velocities at centers. The C grid stores normal velocities on faces, φ at centers and ψ at corners&nbsp;[<a href="#ref5">5</a>, <a href="#ref6">6</a>]. A manufactured field tests both layouts.</p>
+<div class="cap"><b>Table 1.</b> Inputs and kernel settings. Sizes count computational centers, not duplicated seam faces. The transition width s and cutoff r<sub>c</sub> are in kilometres.</div>
+<table class=""><thead>
+<tr><th>Dataset</th><th>Velocity</th><th>Centers</th><th>Domain</th><th>s</th><th>r<sub>c</sub></th><th>Levels</th></tr></thead><tbody>
+<tr><td>Analytical</td><td>Manufactured</td><td>256 × 128</td><td>Global</td><td>157.574</td><td>1380.30</td><td>3</td></tr>
+<tr><td>ERA5</td><td>10 m wind</td><td>1,440 × 721</td><td>Global</td><td>27.794</td><td>861.18</td><td>3</td></tr>
+<tr><td>ROMS</td><td>BT and σ layer</td><td>2,599 × 599</td><td>Regional</td><td>6.942</td><td>777.77</td><td>4</td></tr>
+<tr><td>MOM6</td><td>Surface</td><td>4,608 × 3,072</td><td>Regional</td><td>1.154</td><td>754.62</td><td>4</td></tr>
+<tr><td>GLORYS</td><td>Surface</td><td>4,320 × 2,161</td><td>Global</td><td>9.265</td><td>787.06</td><td>4</td></tr></tbody>
+</table>
+<p class="note">Levels are multigrid levels, not vertical samples. GLORYS includes 120 zero-extended southern rows. ROMS BT denotes depth-averaged velocity; σ is one terrain-following layer, not a vertical average.</p>
+<h3>3.1 &nbsp; Velocity fit and grid transfers</h3>
+<p>We fit velocity directly&nbsp;[<a href="#ref6">6</a>] rather than infer the potentials from observed divergence and curl. Let <i>B</i> reconstruct velocity from <i>x</i> = (φ, ψ), <i>b</i> denote the target and <i>W</i> the metric weights. With gauge constraints and no regularization, the fit and normal equations are</p>
+<div class="eq"><span>min<sub>x</sub> ‖W<sup>1/2</sup>(Bx − b)‖², &nbsp;&nbsp;&nbsp; B<sup>T</sup>WBx = B<sup>T</sup>Wb.</span><small>(4)</small></div>
+<p>We use the PETSc&nbsp;[<a href="#ref7">7</a>] conjugate gradient solver with geometric multigrid and a relative tolerance of 10<sup>−12</sup>. A→A uses conservative centered differences. The other paths fit face velocities. A→C interpolates centered data to faces; C→A averages the face reconstruction back to centers. ERA5, ROMS and GLORYS reuse the A→C face targets in C→C. MOM6 starts on C and derives its centered input. Analytical A and C targets are generated separately.</p>
+<h3>3.2 &nbsp; The same kernel for both paths</h3>
+<p>The Fortran filter&nbsp;[<a href="#ref6">6</a>] uses <i>R</i> = 6,370 km and the area-normalized sum below, with ℓ = 1,500 km. Set the weight to zero beyond <i>r</i><sub>c</sub> = ℓ/2 + 4<i>s</i>. The automatic width is the grid minimum of the larger local horizontal spacing. It is fixed across each case, including staggered scalar passes. The sum uses source cell area A<sub>j</sub>; distance d<sub>ij</sub> is measured from target i to source j.</p>
+<div class="eq"><span>G<sub>ℓ</sub>(r) = ½ [1 − tanh((r − ℓ/2)/s)], &nbsp;&nbsp; (<span class="overbar">q</span><sub>ℓ</sub>)<sub>i</sub> = ∑<sub>j</sub> A<sub>j</sub>G<sub>ℓ</sub>(d<sub>ij</sub>)q<sub>j</sub> / ∑<sub>j</sub> A<sub>j</sub>G<sub>ℓ</sub>(d<sub>ij</sub>).</span><small>(5)</small></div>
+<h3>3.3 &nbsp; Land, open boundaries and poles</h3>
+<p>We extend ocean velocity by zero over land&nbsp;[<a href="#ref8">8</a>] before differentiation and retain interpolated GLORYS coastal faces. Neither derivatives nor solved potentials are zeroed again. Filtering includes land, and filtered values may extend onto it. Scores require a wet center and its four neighbors or, for C curl, four wet centers around the corner. Regional scores exclude the support radius plus two cells at open edges. Global scores wrap longitude, exclude unsafe polar stencils and stay within ±75°. Coastal kernels can still intersect land.</p>
+</main>
+<footer><span>3   ·   Testing the implementation on A and C grids</span><span>30 December 2026 &nbsp; · &nbsp; 04 / 34</span></footer>
+</article>
+<article id="fields">
+<main>
+<h2>3.4 &nbsp; Velocity fields and parallel workflow</h2>
+<p>ERA5, GLORYS and MOM6 each supply one horizontal velocity pair. ROMS supplies two. Testing each pair on both grids gives ten comparisons per derivative. The analytical field adds two more. Each input is a single record, so these tests do not measure variability over time.</p>
+<h3>Analytical field: a controlled test</h3>
+<p>The test generator&nbsp;[<a href="#ref6">6</a>] uses a real spherical harmonic of degree 5 and order 3. With longitude and latitude in radians, the velocity potential and streamfunction differ in longitude phase:</p>
+<div class="eq"><span>φ ∝ P<sub>5</sub><sup>3</sup>(sin θ) cos(3λ), &nbsp; ψ ∝ P<sub>5</sub><sup>3</sup>(sin θ) sin(3λ).</span></div>
+<p>The generator applies the discrete reconstruction on each layout and scales the largest absolute velocity component to 2 m/s. This tests both parts of the split without coastlines. Because the generator uses the reconstruction stencils, a small fit error alone cannot establish accuracy for arbitrary fields.</p>
+<h3>ERA5: global 10 m wind</h3>
+<p>We use ERA5&nbsp;[<a href="#ref9">9</a>] single-level winds from the Copernicus Climate Data Store&nbsp;[<a href="#ref10">10</a>]. The 1 January 2025 record gives eastward and northward wind (u10, v10) on a 0.25° grid. Winds over land are retained. This case tests global geometry and polar treatment without a land mask.</p>
+<h3>GLORYS: near-surface ocean currents</h3>
+<p>We use the GLORYS12V1 reanalysis&nbsp;[<a href="#ref11">11</a>] from Copernicus Marine&nbsp;[<a href="#ref12">12</a>]. The daily mean for 1 January 2020 gives eastward and northward currents (uo, vo) at 0.494 m depth. The 1/12° grid is extended southward by 120 rows of zeros. Global coverage permits the same longitude wrap as ERA5, but coastal kernels can include both wet and dry points.</p>
+<h3>ROMS: two velocities on the same regional grid</h3>
+<p>The Regional Ocean Modeling System (ROMS) uses terrain-following coordinates&nbsp;[<a href="#ref13">13</a>]. Our tropical Pacific record (11 January 2018, 12:00) [?] contains time-averaged velocities at cell centers. We compare the depth-averaged barotropic flow (BT) with a near-surface terrain-following layer at <i>s</i><sub>ρ</sub> = −0.01667. The latter is a dimensionless coordinate, not a fixed depth. Using both fields holds the coastline and grid fixed while changing the vertical sampling.</p>
+<h3>MOM6: staggered surface currents</h3>
+<p>The Modular Ocean Model, version 6 (MOM6)&nbsp;[<a href="#ref14">14</a>], uses an Arakawa C grid&nbsp;[<a href="#ref15">15</a>]. Our regional record (14 August 2024) [?] covers the Gulf of Mexico and western North Atlantic. The surface velocities (SSU, SSV) lie on different faces. This is the only ocean case that starts from staggered input. Averaging it to centers provides a direct test of grid transfer.</p>
+<h3>From input to filtered velocity</h3>
+<p>PETSc solves the distributed velocity fit. For the direct convolution, MPI ranks receive contiguous latitude bands balanced by estimated work rather than row count. A fixed physical radius spans more longitudes near the poles. Rank zero gathers the filtered fields, reconstructs velocity and writes the output. Saving the potentials lets later filter diameters reuse the fit.</p>
+</main>
+<footer><span>3.4 · Velocity fields and parallel workflow</span><span>30 December 2026 &nbsp; · &nbsp; 05 / 34</span></footer>
+</article>
+<article id="derivatives">
+<main>
+<h2>3.5 &nbsp; Discrete derivatives and pole treatment</h2>
+<p>Let λ denote longitude, θ latitude, and c = cos θ. Angles are in radians and R is the sphere radius. On each grid, <i>D</i> and <i>Z</i> denote the discrete approximations to ∇<sub>s</sub> · <b>u</b> and <b>r̂</b> · (∇<sub>s</sub> × <b>u</b>), respectively. We apply the same discrete operators&nbsp;[<a href="#ref6">6</a>] before and after filtering.</p>
+<h3>Collocated A grid: centered differences</h3>
+<div class="eq"><span>δ<sub>λ</sub> f<sub>ij</sub> = (f<sub>i+1,j</sub> − f<sub>i−1,j</sub>)/(2Δλ), &nbsp; δ<sub>θ</sub> f<sub>ij</sub> = (f<sub>i,j+1</sub> − f<sub>i,j−1</sub>)/(2Δθ).</span></div>
+<div class="eq"><span>D<sub>A</sub> = [δ<sub>λ</sub>u + δ<sub>θ</sub>(cv)]/(R c<sub>j</sub>), &nbsp; Z<sub>A</sub> = [δ<sub>λ</sub>v − δ<sub>θ</sub>(cu)]/(R c<sub>j</sub>).</span></div>
+<p>Both derivatives lie at centers. The latitude difference acts on the product with cos θ. With X = δ<sub>λ</sub>/(R c) and Y = δ<sub>θ</sub>/R, reconstruction gives (u, v) = (−Xφ + Yψ, −Yφ − Xψ). On a complete interior stencil the mixed differences commute, so divergence of the rotated gradient and curl of the gradient cancel.</p>
+<h3>Staggered C grid: normal flux and circulation</h3>
+<p>Potential differences across a face use the center spacing d. Streamfunction differences along that face use its length h. E, W, N and S denote the nearest points east, west, north and south of the face:</p>
+<div class="eq"><span>U = −(φ<sub>E</sub> − φ<sub>W</sub>)/d<sub>U</sub> + (ψ<sub>N</sub> − ψ<sub>S</sub>)/h<sub>U</sub>, &nbsp; V = −(φ<sub>N</sub> − φ<sub>S</sub>)/d<sub>V</sub> − (ψ<sub>E</sub> − ψ<sub>W</sub>)/h<sub>V</sub>.</span></div>
+<p>Now let the subscripts denote edges of the integration cell. Sum outward flux around a center cell of area A and counterclockwise circulation around a corner cell of area A* using the stored faces directly&nbsp;[<a href="#ref5">5</a>, <a href="#ref6">6</a>]:</p>
+<div class="eq"><span>D<sub>C</sub> = (U<sub>E</sub>h<sub>E</sub> − U<sub>W</sub>h<sub>W</sub> + V<sub>N</sub>h<sub>N</sub> − V<sub>S</sub>h<sub>S</sub>)/A,<br>Z<sub>C</sub> = (V<sub>E</sub>d<sub>E</sub> − V<sub>W</sub>d<sub>W</sub> − U<sub>N</sub>d<sub>N</sub> + U<sub>S</sub>d<sub>S</sub>)/A*.</span></div>
+<p>For either cell, the area is R² Δλ (sin θ<sub>N</sub> − sin θ<sub>S</sub>) using its own bounds. Zonal lengths are R cos θ Δλ at the edge latitude; meridional lengths are R times the latitude span. Around a closed loop, successive potential differences telescope. Averaging to centers first can break this cancellation.</p>
+<h3>Global grids: the poles are not ordinary longitude rows</h3>
+<p>Longitude wraps. At each pole the local east direction is undefined. The A-grid fit&nbsp;[<a href="#ref6">6</a>] pins unused polar potential slots to zero. At the first nonpolar row in the south, the stencil reflects the potential evenly and the streamfunction oddly. At the northern end the parities reverse. Only the unfiltered A-grid output copies the polar wind into the gradient component for storage. Filtered velocities do not inherit that copy. The C-grid fit omits polar U faces and shares one φ value across all longitudes at each pole. The fit retains the northward velocity between each pole and its neighboring row.</p>
+<p>For convolution, distance to a pole is independent of longitude. Latitude bounds end at ±90°, so longitude sectors share the cap area. A-grid derivatives omit each pole and its adjacent row. C-grid divergence omits polar centers; curl uses the dual cells. Global commutation scores require |θ| ≤ 75° and distance greater than the kernel cutoff from the first and last nonpolar center rows. These restrictions apply to scoring, not to the convolution.</p>
+</main>
+<footer><span>3.5 · Discrete derivatives and pole treatment</span><span>30 December 2026 &nbsp; · &nbsp; 06 / 34</span></footer>
+</article>
+<article id="p4">
+<main>
+<h2>4   ·   Commutation errors on A and C grids</h2>
+<p>The signed commutation residual compares the two orders of filtering and differentiation:</p>
+<div class="eq" id="eq-residual" style="border:1px solid #006f6b"><span><i>e</i> = <span class="overbar">[<i>L</i>(<b>u</b>)]</span><sub>ℓ</sub> − <i>L</i>(<span class="overbar"><b>u</b></span><sub>ℓ</sub>)</span><small>(6)</small></div>
+<p>Here <i>L</i>(<b>u</b>) is horizontal divergence ∇<sub>s</sub> · <b>u</b> or vertical curl <b>r̂</b> · (∇<sub>s</sub> × <b>u</b>). The first term, <i>q</i> = <span class="overbar">[<i>L</i>(<b>u</b>)]</span><sub>ℓ</sub>, is the reference. If the operations commute, <i>e</i> = 0.</p>
+<p><b>Cpt (component-wise filtering)</b> filters eastward and northward velocities separately as scalars.</p>
+<p><b>Pot (potential-based filtering)</b> uses the same Fortran filter on φ and ψ, then reconstructs velocity using Eq. 2.</p>
+<p>For each method <i>m</i>, we summarize its residual <i>e</i><sub>m</sub> by the area-weighted RMS and relative error:</p>
+<div class="eq" id="eq-relative-rms"><span>RMS<sub>A</sub>(e) = √(∑<sub>i</sub> A<sub>i</sub> e<sub>i</sub>² / ∑<sub>i</sub> A<sub>i</sub>), &nbsp;&nbsp; E<sub>m</sub> = 100 RMS<sub>A</sub>(e<sub>m</sub>) / RMS<sub>A</sub>(q).</span><small>(7)</small></div>
+<p>Both methods use the same cells and area weights. In Figure 1, a teal circle to the left of the orange diamond means that filtering the potentials gives the smaller error.</p>
+<figure><svg viewBox="0 0 702 327" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Paired logarithmic plots of relative error by field and grid for divergence and curl" font-family="Arial" font-size="12" fill="#203c4c">
+<circle cx="185" cy="12" r="4.4" fill="#00766f"/>
+<text x="196" y="16" text-anchor="start" >Potentials</text>
+<path d="M316 7l5 5-5 5-5-5z" fill="#ba4d19"/>
+<text x="328" y="16" text-anchor="start" >Components</text>
+<text x="675" y="16" text-anchor="end" >Relative RMS (%) · log scale</text>
+<rect x="0" y="51" width="702" height="20" fill="#f0f5f6"/>
+<text x="8" y="65" text-anchor="start" >Analytical</text>
+<text x="108" y="65" text-anchor="middle" >A</text>
+<rect x="0" y="71" width="702" height="20" fill="#f0f5f6"/>
+<text x="8" y="85" text-anchor="start" >Analytical</text>
+<text x="108" y="85" text-anchor="middle" >C</text>
+<text x="8" y="105" text-anchor="start" >ERA5</text>
+<text x="108" y="105" text-anchor="middle" >A</text>
+<text x="8" y="125" text-anchor="start" >ERA5</text>
+<text x="108" y="125" text-anchor="middle" >C</text>
+<rect x="0" y="131" width="702" height="20" fill="#f0f5f6"/>
+<text x="8" y="145" text-anchor="start" >ROMS BT</text>
+<text x="108" y="145" text-anchor="middle" >A</text>
+<rect x="0" y="151" width="702" height="20" fill="#f0f5f6"/>
+<text x="8" y="165" text-anchor="start" >ROMS σ</text>
+<text x="108" y="165" text-anchor="middle" >A</text>
+<text x="8" y="185" text-anchor="start" >ROMS BT</text>
+<text x="108" y="185" text-anchor="middle" >C</text>
+<text x="8" y="205" text-anchor="start" >ROMS σ</text>
+<text x="108" y="205" text-anchor="middle" >C</text>
+<rect x="0" y="211" width="702" height="20" fill="#f0f5f6"/>
+<text x="8" y="225" text-anchor="start" >MOM6</text>
+<text x="108" y="225" text-anchor="middle" >A</text>
+<rect x="0" y="231" width="702" height="20" fill="#f0f5f6"/>
+<text x="8" y="245" text-anchor="start" >MOM6</text>
+<text x="108" y="245" text-anchor="middle" >C</text>
+<text x="8" y="265" text-anchor="start" >GLORYS</text>
+<text x="108" y="265" text-anchor="middle" >A</text>
+<text x="8" y="285" text-anchor="start" >GLORYS</text>
+<text x="108" y="285" text-anchor="middle" >C</text>
+<text x="261" y="41" text-anchor="middle" font-size="14" font-weight="bold">Horizontal divergence</text>
+<path d="M149 51v240" stroke="#bcced2"/>
+<text x="149" y="309" text-anchor="middle" >0.01</text>
+<path d="M218 51v240" stroke="#bcced2"/>
+<text x="218" y="309" text-anchor="middle" >0.1</text>
+<path d="M287 51v240" stroke="#bcced2"/>
+<text x="287" y="309" text-anchor="middle" >1</text>
+<path d="M356 51v240" stroke="#bcced2"/>
+<text x="356" y="309" text-anchor="middle" >10</text>
+<path d="M162.11093381939216 61H318.8628178104312" stroke="#66838e" stroke-width="1.6"/>
+<path d="M318.8628178104312 56l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="162.11093381939216" cy="61" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M177.26540217373648 81H318.88307709035166" stroke="#66838e" stroke-width="1.6"/>
+<path d="M318.88307709035166 76l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="177.26540217373648" cy="81" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M207.93663911175426 101H364.43039871406415" stroke="#66838e" stroke-width="1.6"/>
+<path d="M364.43039871406415 96l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="207.93663911175426" cy="101" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M181.91655829222114 121H364.44204782057307" stroke="#66838e" stroke-width="1.6"/>
+<path d="M364.44204782057307 116l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="181.91655829222114" cy="121" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M277.8516637907885 141H326.52388383235973" stroke="#66838e" stroke-width="1.6"/>
+<path d="M326.52388383235973 136l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="277.8516637907885" cy="141" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M257.3958232415185 161H288.8374033407656" stroke="#66838e" stroke-width="1.6"/>
+<path d="M288.8374033407656 156l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="257.3958232415185" cy="161" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M325.57346640791866 181H326.65078967212025" stroke="#66838e" stroke-width="1.6"/>
+<path d="M326.65078967212025 176l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="325.57346640791866" cy="181" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M331.9335622923934 201H288.84418565047815" stroke="#66838e" stroke-width="1.6"/>
+<path d="M288.84418565047815 196l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="331.9335622923934" cy="201" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M180.68664810786822 221H361.08394929356797" stroke="#66838e" stroke-width="1.6"/>
+<path d="M361.08394929356797 216l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="180.68664810786822" cy="221" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M212.37828730207667 241H361.11156585481575" stroke="#66838e" stroke-width="1.6"/>
+<path d="M361.11156585481575 236l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="212.37828730207667" cy="241" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M171.17292105223112 261H350.9345440224153" stroke="#66838e" stroke-width="1.6"/>
+<path d="M350.9345440224153 256l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="171.17292105223112" cy="261" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M177.87452525029508 281H350.96753616612267" stroke="#66838e" stroke-width="1.6"/>
+<path d="M350.96753616612267 276l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="177.87452525029508" cy="281" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<text x="545" y="41" text-anchor="middle" font-size="14" font-weight="bold">Vertical curl</text>
+<path d="M433 51v240" stroke="#bcced2"/>
+<text x="433" y="309" text-anchor="middle" >0.01</text>
+<path d="M502 51v240" stroke="#bcced2"/>
+<text x="502" y="309" text-anchor="middle" >0.1</text>
+<path d="M571 51v240" stroke="#bcced2"/>
+<text x="571" y="309" text-anchor="middle" >1</text>
+<path d="M640 51v240" stroke="#bcced2"/>
+<text x="640" y="309" text-anchor="middle" >10</text>
+<path d="M446.11093381927276 61H602.8628178104312" stroke="#66838e" stroke-width="1.6"/>
+<path d="M602.8628178104312 56l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="446.11093381927276" cy="61" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M477.27498039057645 81H602.3636431657776" stroke="#66838e" stroke-width="1.6"/>
+<path d="M602.3636431657776 76l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="477.27498039057645" cy="81" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M476.0529577727204 101H601.3555174150588" stroke="#66838e" stroke-width="1.6"/>
+<path d="M601.3555174150588 96l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="476.0529577727204" cy="101" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M465.6309021109405 121H601.2040811979253" stroke="#66838e" stroke-width="1.6"/>
+<path d="M601.2040811979253 116l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="465.6309021109405" cy="121" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M504.7899347429901 141H526.6416600134806" stroke="#66838e" stroke-width="1.6"/>
+<path d="M526.6416600134806 136l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="504.7899347429901" cy="141" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M525.075522051208 161H533.0185105614677" stroke="#66838e" stroke-width="1.6"/>
+<path d="M533.0185105614677 156l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="525.075522051208" cy="161" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M517.4601200473244 181H526.7884032162085" stroke="#66838e" stroke-width="1.6"/>
+<path d="M526.7884032162085 176l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="517.4601200473244" cy="181" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M528.3097379290441 201H533.0422490780676" stroke="#66838e" stroke-width="1.6"/>
+<path d="M533.0422490780676 196l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="528.3097379290441" cy="201" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M456.37251004821877 221H590.9100255109666" stroke="#66838e" stroke-width="1.6"/>
+<path d="M590.9100255109666 216l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="456.37251004821877" cy="221" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M486.3542042976712 241H590.9045833076498" stroke="#66838e" stroke-width="1.6"/>
+<path d="M590.9045833076498 236l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="486.3542042976712" cy="241" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M487.35692076840894 261H576.2042171568979" stroke="#66838e" stroke-width="1.6"/>
+<path d="M576.2042171568979 256l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="487.35692076840894" cy="261" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<path d="M469.28231092688554 281H576.1748589499172" stroke="#66838e" stroke-width="1.6"/>
+<path d="M576.1748589499172 276l5 5-5 5-5-5z" fill="#ba4d19"/>
+<circle cx="469.28231092688554" cy="281" r="4.1" fill="#00766f" stroke="white" stroke-width=".6"/>
+<g class="panel-tag" aria-hidden="true" transform="translate(149 27)">
+<rect width="16" height="16" fill="#000"/>
+<text x="8.0" y="11.68" style="font:bold 12.6px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(433 27)">
+<rect width="16" height="16" fill="#000"/>
+<text x="8.0" y="11.68" style="font:bold 12.6px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+</svg><figcaption><b>Figure 1.</b> RMS commutation error (in %) for <b>(a)</b> horizontal divergence and <b>(b)</b> vertical curl. Equation&nbsp;<a href="#eq-residual">(6)</a> gives the residual: the filtered derivative (reference) minus the derivative of filtered velocity. Each marker shows 100 times the area-weighted RMS of the residual divided by that of the reference, as defined in Equation&nbsp;<a href="#eq-relative-rms">(7)</a>. Both methods use the same cells on each grid (A: centered; C: staggered). Smaller errors lie to the left.</figcaption></figure>
+<h3>4.1 &nbsp; The same filter on two different flows</h3>
+<p>On the C grid, filtering potentials rather than velocity components reduced the ERA5 divergence error from 13.254% to 0.0300% but raised the ROMS σ-layer error from 1.0635% to 4.4793%. Both velocity reconstructions were accurate (Table 3). A close fit to the input therefore does not guarantee that filtering commutes with differentiation.</p>
+</main>
+<footer><span>4   ·   Commutation errors on A and C grids</span><span>30 December 2026 &nbsp; · &nbsp; 07 / 34</span></footer>
+</article>
+<article id="byfield">
+<main>
+<h2>4.2 &nbsp; Errors by field and grid</h2>
+<p>Across the ten geophysical field-grid pairs, filtering potentials reduced relative RMS error in nine divergence tests and all ten curl tests. The median reductions were 99.4% and 95.9%, respectively.</p>
+<div class="cap"><b>Table 2.</b> Relative RMS commutation errors. <b>Components:</b> filter eastward and northward velocities separately. <b>Potentials:</b> reconstruct velocity from filtered φ and ψ. <b>Ratio:</b> component-wise error divided by potential-based error. Above 1 favors Potentials; below 1 favors Components.</div>
+<table class="pairs"><thead>
+<tr><th colspan="2" scope="colgroup"></th><th colspan="3" scope="colgroup">Divergence error</th><th colspan="3" scope="colgroup">Vertical curl error</th></tr>
+<tr><th scope="col">Field</th><th scope="col">Grid</th><th scope="col">Components (%)</th><th scope="col">Potentials (%)</th><th scope="col">Ratio</th><th scope="col">Components (%)</th><th scope="col">Potentials (%)</th><th scope="col">Ratio</th></tr></thead><tbody>
+<tr><td>Analytical</td><td>A</td><td>2.8959</td><td>0.015489</td><td>187×</td><td>2.8959</td><td>0.015489</td><td>187×</td></tr>
+<tr><td>Analytical</td><td>C</td><td>2.8978</td><td>0.025683</td><td>112.8×</td><td>2.848</td><td>0.043819</td><td>64.99×</td></tr>
+<tr><td>ERA5</td><td>A</td><td>13.249</td><td>0.071475</td><td>185.4×</td><td>2.7538</td><td>0.042068</td><td>65.46×</td></tr>
+<tr><td>ERA5</td><td>C</td><td>13.254</td><td>0.029995</td><td>441.9×</td><td>2.7399</td><td>0.029711</td><td>92.22×</td></tr>
+<tr><td>ROMS BT</td><td>A</td><td>3.7395</td><td>0.73691</td><td>5.075×</td><td>0.22758</td><td>0.10976</td><td>2.073×</td></tr>
+<tr><td>ROMS σ</td><td>A</td><td>1.0632</td><td>0.37235</td><td>2.855×</td><td>0.28154</td><td>0.21599</td><td>1.304×</td></tr>
+<tr><td>ROMS BT</td><td>C</td><td>3.7553</td><td>3.6227</td><td>1.037×</td><td>0.22869</td><td>0.16752</td><td>1.365×</td></tr>
+<tr><td>ROMS σ</td><td>C</td><td>1.0635</td><td>4.4793</td><td>0.2374×</td><td>0.28177</td><td>0.2406</td><td>1.171×</td></tr>
+<tr><td>MOM6</td><td>A</td><td>11.849</td><td>0.028789</td><td>411.6×</td><td>1.9434</td><td>0.021814</td><td>89.09×</td></tr>
+<tr><td>MOM6</td><td>C</td><td>11.86</td><td>0.082895</td><td>143.1×</td><td>1.943</td><td>0.059327</td><td>32.75×</td></tr>
+<tr><td>GLORYS</td><td>A</td><td>8.4448</td><td>0.020958</td><td>402.9×</td><td>1.1897</td><td>0.061345</td><td>19.39×</td></tr>
+<tr><td>GLORYS</td><td>C</td><td>8.4541</td><td>0.02621</td><td>322.5×</td><td>1.1885</td><td>0.033561</td><td>35.41×</td></tr></tbody>
+</table>
+<h3>4.3 &nbsp; How large is the improvement?</h3>
+<p>For each field and grid, we divide the decrease in error by the component-wise error and multiply by 100. We take the median of these reductions separately for divergence and curl, excluding the two analytical tests. Each field-grid pair counts once, regardless of its cell count.</p>
+<p>For ERA5, potential filtering reduced divergence error by factors of 185 on A and 442 on C. The corresponding factors for GLORYS were 403 and 323. For MOM6, both divergence and curl errors fell below 0.083% on both grids.</p>
+<h3>4.4 &nbsp; How does the ROMS result depend on the grid?</h3>
+<p>For the near-surface layer, divergence error fell from 1.0632% to 0.3724% on A but increased by a factor of 4.21 on C. Barotropic divergence error fell on both grids, though only slightly on C. Curl error fell for both velocity fields on both grids. Figures 2 and 3 show where the contrasting ERA5 and ROMS divergence errors occur.</p>
+<p class="note">These 24 comparisons share inputs and are not independent replicates. Table 6 gives absolute errors and reference magnitudes.</p>
+</main>
+<footer><span>4.2   ·   Errors by field and grid</span><span>30 December 2026 &nbsp; · &nbsp; 08 / 34</span></footer>
+</article>
+<article id="p5">
+<main>
+<h2>5   ·   Spatial structure of the residuals</h2>
+<p class="tight">Gray marks cells excluded from scoring. Panels (e) and (f) use separate color limits. Compare their color bars and RMS errors, not color intensity.</p>
+<figure>
+<div class="panels"><img width="2560" height="1136" loading="lazy" alt="ERA5 C-grid divergence after component and potential filtering; signed residuals and latitude profile" src="figures/era5_CtoC_filtering_era5_1500km.png"><svg aria-hidden="true" viewBox="0 0 2560 1136">
+<g class="panel-tag" aria-hidden="true" transform="translate(163 242)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(994 242)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1825 242)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(163 718)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(994 688)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1825 688)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Figure 2.</b> ERA5 winds, C grid. <b>(a)</b> Filtered divergence. <b>(b)</b> Divergence after component filtering. <b>(c)</b> Divergence after potential filtering. <b>(d)</b> RMS error by latitude. <b>(e)</b> Component residual, <b>(a)</b> minus <b>(b)</b>. <b>(f)</b> Potential residual, <b>(a)</b> minus <b>(c)</b>. Across 865,440 centers, RMS error falls from 4.094 × 10⁻⁷ to 9.264 × 10⁻¹⁰ s⁻¹.</figcaption></figure>
+<figure>
+<div class="panels"><img width="2560" height="1136" loading="lazy" alt="ROMS sigma C-grid divergence diagnostics, showing the larger potential error" src="figures/roms_CtoC_filtering_roms_sigma_1500km.png"><svg aria-hidden="true" viewBox="0 0 2560 1136">
+<g class="panel-tag" aria-hidden="true" transform="translate(163 242)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(994 242)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1825 242)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(163 688)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(994 688)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1825 688)">
+<rect width="58" height="58" fill="#000"/>
+<text x="29.0" y="42.339999999999996" style="font:bold 45.8px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Figure 3.</b> ROMS σ layer, C grid. <b>(a)</b> Filtered divergence. <b>(b)</b> Divergence after component filtering. <b>(c)</b> Divergence after potential filtering. <b>(d)</b> RMS error by latitude. <b>(e)</b> Component residual, <b>(a)</b> minus <b>(b)</b>. <b>(f)</b> Potential residual, <b>(a)</b> minus <b>(c)</b>. RMS error rises from 1.206 × 10⁻⁹ to 5.079 × 10⁻⁹ s⁻¹ for the same reference (RMS 1.134 × 10⁻⁷ s⁻¹).</figcaption></figure>
+<p class="tight">The ROMS potential residual forms narrow bands aligned with longitude columns, unlike the broader spatial pattern of the component residual. The bands extend through the scored interior. Testing metric consistency is therefore a useful next step, but the map alone does not establish the mechanism.</p>
+</main>
+<footer><span>5   ·   Spatial structure of the residuals</span><span>30 December 2026 &nbsp; · &nbsp; 09 / 34</span></footer>
+</article>
+<article id="p6">
+<main>
+<h2>6   ·   Helmholtz validation</h2>
+<p>All 19 PETSc solves converged. The largest component RMS error was 6.22 × 10⁻¹² m/s (ERA5, C→C). This tests reconstruction in Eq. 2, not commutation in Eq. 3.</p>
+<div class="cap"><b>Table 3.</b> Each row is a solve. <i>r</i> is the reported relative normal residual. U and V are RMS reconstruction errors (m s⁻¹). D<sub>ψ</sub> is RMS divergence of the rotational part; Z<sub>φ</sub> is RMS curl of the potential part (s⁻¹). MG is the profiled multigrid solve time in seconds, not total launch time.</div>
+<table class="dense"><thead>
+<tr><th>Field</th><th>Mode</th><th>Iter.</th><th>r</th><th>U</th><th>V</th><th>D<sub>ψ</sub></th><th>Z<sub>φ</sub></th><th>MG (s)</th></tr></thead><tbody>
+<tr><td>Analytical</td><td>A→A</td><td>100</td><td>8.82e−13</td><td>2.46e−13</td><td>2.29e−13</td><td>1.89e−21</td><td>1.88e−21</td><td>1.418</td></tr>
+<tr><td>Analytical</td><td>A→C</td><td>151</td><td>9.25e−13</td><td>1.25e−13</td><td>1.89e−13</td><td>9.21e−22</td><td>6.53e−22</td><td>1.449</td></tr>
+<tr><td>Analytical</td><td>C→A</td><td>151</td><td>9.25e−13</td><td>1.24e−13</td><td>1.34e−13</td><td>6.52e−10</td><td>1.10e−21</td><td>1.445</td></tr>
+<tr><td>Analytical</td><td>C→C</td><td>151</td><td>9.25e−13</td><td>1.25e−13</td><td>1.89e−13</td><td>9.13e−22</td><td>6.44e−22</td><td>1.465</td></tr>
+<tr><td>ERA5</td><td>A→A</td><td>587</td><td>2.48e−12</td><td>4.94e−12</td><td>4.76e−12</td><td>4.37e−19</td><td>5.13e−19</td><td>11.376</td></tr>
+<tr><td>ERA5</td><td>A→C</td><td>790</td><td>1.05e−11</td><td>5.03e−12</td><td>3.59e−12</td><td>2.60e−19</td><td>1.62e−20</td><td>12.789</td></tr>
+<tr><td>ERA5</td><td>C→C</td><td>790</td><td>1.08e−11</td><td>6.22e−12</td><td>3.78e−12</td><td>2.61e−19</td><td>1.62e−20</td><td>12.757</td></tr>
+<tr><td>ROMS BT</td><td>A→A</td><td>71</td><td>9.13e−13</td><td>7.20e−14</td><td>8.15e−14</td><td>5.02e−21</td><td>3.39e−21</td><td>2.809</td></tr>
+<tr><td>ROMS σ</td><td>A→A</td><td>77</td><td>8.19e−13</td><td>1.58e−13</td><td>1.66e−13</td><td>1.87e−19</td><td>7.83e−20</td><td>1.633</td></tr>
+<tr><td>ROMS BT</td><td>A→C</td><td>13</td><td>3.49e−13</td><td>1.06e−13</td><td>9.13e−14</td><td>2.54e−20</td><td>1.80e−22</td><td>1.293</td></tr>
+<tr><td>ROMS σ</td><td>A→C</td><td>13</td><td>2.31e−12</td><td>1.43e−12</td><td>1.07e−12</td><td>4.32e−20</td><td>2.67e−21</td><td>0.28</td></tr>
+<tr><td>ROMS BT</td><td>C→C</td><td>13</td><td>3.44e−13</td><td>4.27e−14</td><td>2.82e−14</td><td>2.54e−20</td><td>1.81e−22</td><td>1.314</td></tr>
+<tr><td>ROMS σ</td><td>C→C</td><td>13</td><td>2.29e−12</td><td>1.08e−12</td><td>6.91e−13</td><td>4.33e−20</td><td>2.68e−21</td><td>0.272</td></tr>
+<tr><td>MOM6</td><td>A→A</td><td>143</td><td>1.37e−12</td><td>1.91e−13</td><td>1.62e−13</td><td>1.14e−18</td><td>8.63e−19</td><td>21.546</td></tr>
+<tr><td>MOM6</td><td>C→A</td><td>16</td><td>1.33e−12</td><td>2.84e−13</td><td>1.93e−13</td><td>8.38e−7</td><td>2.55e−18</td><td>4.941</td></tr>
+<tr><td>MOM6</td><td>C→C</td><td>16</td><td>1.33e−12</td><td>2.42e−13</td><td>1.83e−13</td><td>2.14e−18</td><td>1.30e−20</td><td>4.95</td></tr>
+<tr><td>GLORYS</td><td>A→A</td><td>1150</td><td>2.44e−12</td><td>3.72e−13</td><td>3.52e−13</td><td>8.30e−20</td><td>2.61e−20</td><td>94.485</td></tr>
+<tr><td>GLORYS</td><td>A→C</td><td>1793</td><td>1.11e−11</td><td>4.58e−13</td><td>6.30e−13</td><td>1.04e−19</td><td>7.87e−22</td><td>128.195</td></tr>
+<tr><td>GLORYS</td><td>C→C</td><td>1793</td><td>1.11e−11</td><td>4.62e−13</td><td>4.27e−13</td><td>1.04e−19</td><td>7.88e−22</td><td>128.391</td></tr></tbody>
+</table>
+<p class="note">Notation: 2.46e−13 means 2.46 × 10⁻¹³. The recomputed normal residual need not equal the PETSc stopping norm. ROMS solves are ordered BT then σ within one launch for each mode.</p>
+<h3>6.1 &nbsp; Matched and transferred operators</h3>
+<p>For A→A, A→C and C→C the diagnostic uses the reconstruction grid’s matched operator. In C→A, averaging a face field and then applying a centered divergence need not preserve a face-flux cancellation. MOM6 illustrates the distinction: the C→A divergence residual is 8.38 × 10<sup>−7</sup> s<sup>−1</sup> versus 2.14 × 10<sup>−18</sup> s<sup>−1</sup> on C→C. Both reconstruct the intended velocity closely. The analytical C→A check also loses cancellation.</p>
+<p>Only A → A and C → C enter the commutation tests.</p>
+<h3>6.2 &nbsp; Reading the validation maps</h3>
+<p>The sum <b>u</b><sub>φ</sub> + <b>u</b><sub>ψ</sub> should recover the input. Independently, D<sub>ψ</sub> = ∇<sub>s</sub> · <b>u</b><sub>ψ</sub> and Z<sub>φ</sub> = <b>r̂</b> · (∇<sub>s</sub> × <b>u</b><sub>φ</sub>) should vanish. Plates H1–H6 show all six C-to-C fits. Appendix A gives the six centered fits (H7–H12) and seven transfers (H13–H19). Colors use percentile limits, so peaks can exceed the plotted range. Gray marks excluded or missing values.</p>
+</main>
+<footer><span>6   ·   Helmholtz validation</span><span>30 December 2026 &nbsp; · &nbsp; 10 / 34</span></footer>
+</article>
+<article id="H1">
+<main>
+<div class="cap"><b>Helmholtz validation &nbsp; / &nbsp; Plate H1</b></div>
+<h2>Analytical harmonic &nbsp; C → C</h2>
+<p class="note">The input derivatives retain the alternating lobes of the harmonic. The residuals are about 15 orders of magnitude smaller than the input derivatives.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="Analytical harmonic, C → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/analytical_CtoC_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="Analytical harmonic, C → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/analytical_CtoC_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>1.251 × 10<sup>−13</sup></td><td>1.892 × 10<sup>−13</sup></td><td>9.130 × 10<sup>−22</sup></td><td>6.437 × 10<sup>−22</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Helmholtz validation · H1</span><span>30 December 2026 &nbsp; · &nbsp; 11 / 34</span></footer>
+</article>
+<article id="H2">
+<main>
+<div class="cap"><b>Helmholtz validation &nbsp; / &nbsp; Plate H2</b></div>
+<h2>ERA5 wind &nbsp; C → C</h2>
+<p class="note">The reconstruction errors are largest near the poles. These unfiltered maps extend beyond the latitude band used for the commutation scores in Table 2.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ERA5 wind, C → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/era5_CtoC_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(789 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1500 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(789 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1500 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ERA5 wind, C → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/era5_CtoC_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(806 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(806 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>6.219 × 10<sup>−12</sup></td><td>3.779 × 10<sup>−12</sup></td><td>2.607 × 10<sup>−19</sup></td><td>1.618 × 10<sup>−20</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Helmholtz validation · H2</span><span>30 December 2026 &nbsp; · &nbsp; 12 / 34</span></footer>
+</article>
+<article id="H3">
+<main>
+<div class="cap"><b>Helmholtz validation &nbsp; / &nbsp; Plate H3</b></div>
+<h2>GLORYS currents &nbsp; C → C</h2>
+<p class="note">The reference velocity includes the coastal faces supplied to the solve. The reconstruction check compares like locations; it does not measure the error of interpolating the original ocean product.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="GLORYS currents, C → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/glorys_CtoC_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="GLORYS currents, C → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/glorys_CtoC_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>4.615 × 10<sup>−13</sup></td><td>4.272 × 10<sup>−13</sup></td><td>1.035 × 10<sup>−19</sup></td><td>7.880 × 10<sup>−22</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Helmholtz validation · H3</span><span>30 December 2026 &nbsp; · &nbsp; 13 / 34</span></footer>
+</article>
+<article id="H4">
+<main>
+<div class="cap"><b>Helmholtz validation &nbsp; / &nbsp; Plate H4</b></div>
+<h2>ROMS barotropic flow &nbsp; C → C</h2>
+<p class="note">The barotropic velocity represents the water column. Compare its error scales with the near-surface layer on the next page, which uses the same horizontal grid.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ROMS barotropic flow, C → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/roms_CtoC_barotropic_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(800 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1522 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(800 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1522 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ROMS barotropic flow, C → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/roms_CtoC_barotropic_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>4.274 × 10<sup>−14</sup></td><td>2.823 × 10<sup>−14</sup></td><td>2.541 × 10<sup>−20</sup></td><td>1.811 × 10<sup>−22</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Helmholtz validation · H4</span><span>30 December 2026 &nbsp; · &nbsp; 14 / 34</span></footer>
+</article>
+<article id="H5">
+<main>
+<div class="cap"><b>Helmholtz validation &nbsp; / &nbsp; Plate H5</b></div>
+<h2>ROMS sigma layer &nbsp; C → C</h2>
+<p class="note">The unfiltered split satisfies both differential identities closely. The larger divergence error in Figure 3 appears in the filtering test, not in this velocity reconstruction.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ROMS sigma layer, C → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/roms_CtoC_sigma_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ROMS sigma layer, C → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/roms_CtoC_sigma_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>1.083 × 10<sup>−12</sup></td><td>6.912 × 10<sup>−13</sup></td><td>4.325 × 10<sup>−20</sup></td><td>2.675 × 10<sup>−21</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Helmholtz validation · H5</span><span>30 December 2026 &nbsp; · &nbsp; 15 / 34</span></footer>
+</article>
+<article id="H6">
+<main>
+<div class="cap"><b>Helmholtz validation &nbsp; / &nbsp; Plate H6</b></div>
+<h2>MOM6 surface currents &nbsp; C → C</h2>
+<p class="note">The native face calculation gives a much smaller divergence residual than the centered diagnostic after transfer. Plate H19 shows the same case after averaging to centers.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="MOM6 surface currents, C → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/mom6_CtoC_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(65 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(783 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1501 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(65 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(783 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1501 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="MOM6 surface currents, C → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/mom6_CtoC_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(63 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(788 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(63 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(788 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>2.420 × 10<sup>−13</sup></td><td>1.829 × 10<sup>−13</sup></td><td>2.136 × 10<sup>−18</sup></td><td>1.295 × 10<sup>−20</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Helmholtz validation · H6</span><span>30 December 2026 &nbsp; · &nbsp; 16 / 34</span></footer>
+</article>
+<article id="p7">
+<main>
+<h2>7   ·   Performance on four Stellar AMD nodes</h2>
+<p>Job 3088163 ran on four AMD nodes of Princeton’s Stellar cluster&nbsp;[<a href="#ref16">16</a>], with 96 MPI ranks per node and one thread per rank. Each launch used all 384 ranks. The login-node build used the GCC MPI wrapper with <code>-O2</code>, Open MPI 4.1.6&nbsp;[<a href="#ref17">17</a>], NetCDF-Fortran 4.6.1&nbsp;[<a href="#ref18">18</a>] and PETSc&nbsp;[<a href="#ref7">7</a>]. The suite ran the five datasets sequentially.</p>
+<figure><svg viewBox="0 0 702 218" role="img" aria-label="Elapsed seconds per dataset, stacked by task" xmlns="http://www.w3.org/2000/svg" font-family="Arial" font-size="12" fill="#1c3f50">
+<path stroke="#cedadd" d="M105 34v158"/>
+<text x="105" y="208" text-anchor="middle">0</text>
+<path stroke="#cedadd" d="M209 34v158"/>
+<text x="209" y="208" text-anchor="middle">100</text>
+<path stroke="#cedadd" d="M313 34v158"/>
+<text x="313" y="208" text-anchor="middle">200</text>
+<path stroke="#cedadd" d="M417 34v158"/>
+<text x="417" y="208" text-anchor="middle">300</text>
+<path stroke="#cedadd" d="M521 34v158"/>
+<text x="521" y="208" text-anchor="middle">400</text>
+<path stroke="#cedadd" d="M625 34v158"/>
+<text x="625" y="208" text-anchor="middle">500</text>
+<text x="650" y="208">s</text>
+<rect x="105" y="6" width="12" height="12" fill="#234860"/>
+<text x="124" y="17">Decomposition</text>
+<rect x="256" y="6" width="12" height="12" fill="#008079"/>
+<text x="275" y="17">Potential filtering</text>
+<rect x="407" y="6" width="12" height="12" fill="#cb712e"/>
+<text x="426" y="17">Scalar controls and references</text>
+<text x="1" y="54">Analytical</text>
+<rect fill="#234860" x="105" y="40" width="7.3632" height="19"/>
+<rect fill="#008079" x="112.3632" y="40" width="0.18512" height="19"/>
+<rect fill="#cb712e" x="112.54832" y="40" width="0.40664" height="19"/>
+<text x="120.95496" y="54" font-weight="bold">7.65 s</text>
+<text x="1" y="85">ERA5</text>
+<rect fill="#234860" x="105" y="71" width="46.25504" height="19"/>
+<rect fill="#008079" x="151.25504" y="71" width="1.61616" height="19"/>
+<rect fill="#cb712e" x="152.87120000000002" y="71" width="2.47624" height="19"/>
+<text x="163.34744" y="85" font-weight="bold">48.41 s</text>
+<text x="1" y="116">ROMS</text>
+<rect fill="#234860" x="105" y="102" width="28.51576" height="19"/>
+<rect fill="#008079" x="133.51576" y="102" width="82.39920000000001" height="19"/>
+<rect fill="#cb712e" x="215.91496" y="102" width="253.76000000000002" height="19"/>
+<text x="477.67496000000006" y="116" font-weight="bold">350.65 s</text>
+<text x="1" y="147">MOM6</text>
+<rect fill="#234860" x="105" y="133" width="134.18496000000002" height="19"/>
+<rect fill="#008079" x="239.18496000000002" y="133" width="37.342240000000004" height="19"/>
+<rect fill="#cb712e" x="276.5272" y="133" width="61.60128" height="19"/>
+<text x="346.12847999999997" y="147" font-weight="bold">224.16 s</text>
+<text x="1" y="178">GLORYS</text>
+<rect fill="#234860" x="105" y="164" width="430.1752" height="19"/>
+<rect fill="#008079" x="535.1752" y="164" width="22.240399999999998" height="19"/>
+<rect fill="#cb712e" x="557.4156" y="164" width="38.47168" height="19"/>
+<text x="603.88728" y="178" font-weight="bold">472.01 s</text>
+<g class="panel-tag" aria-hidden="true" transform="translate(1 4)">
+<rect width="16" height="16" fill="#000"/>
+<text x="8.0" y="11.68" style="font:bold 12.6px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+</svg><figcaption><b>Figure 4.</b> <b>(a)</b> Elapsed time by dataset on four Stellar AMD nodes. Each bar sums the Fortran timers for decomposition (including transfers), potential filtering, and scalar controls and derivative references.</figcaption></figure>
+<div class="cap"><b>Table 4.</b> Time in seconds. H = decomposition launches; P = saved-potential filtering; S = scalar runs. The direct filter timer is nested within P + S, so it is not added again. Share is the fraction of all profiled time.</div>
+<table class="sum"><thead>
+<tr><th>Dataset</th><th>H</th><th>P</th><th>S</th><th>Direct filter</th><th>H + P + S</th><th>Share</th></tr></thead><tbody>
+<tr><td>Analytical</td><td>7.080</td><td>0.178</td><td>0.391</td><td>0.019</td><td>7.649</td><td>0.7%</td></tr>
+<tr><td>ERA5</td><td>44.476</td><td>1.554</td><td>2.381</td><td>1.012</td><td>48.411</td><td>4.4%</td></tr>
+<tr><td>ROMS</td><td>27.419</td><td>79.230</td><td>244.000</td><td>315.072</td><td>350.649</td><td>31.8%</td></tr>
+<tr><td>MOM6</td><td>129.024</td><td>35.906</td><td>59.232</td><td>53.753</td><td>224.162</td><td>20.3%</td></tr>
+<tr><td>GLORYS</td><td>413.630</td><td>21.385</td><td>36.992</td><td>35.153</td><td>472.007</td><td>42.8%</td></tr>
+<tr><td>Total</td><td>621.629</td><td>138.253</td><td>342.996</td><td>405.009</td><td>1102.878</td><td>100.0%</td></tr></tbody>
+</table>
+<h3>7.1 &nbsp; Two different cost drivers</h3>
+<p>GLORYS used 413.630 s for its three decomposition launches, 66.5% of all decomposition time. Its two face solves each required 1,793 iterations. The larger MOM6 grid needed only 16 iterations per face solve. Cell count alone did not predict solve time.</p>
+<p>ROMS accounted for 67.2% of the 481.249 s spent in filtering launches. Its direct filter timer covered 315.072 s, or 97.5% of its filtering time. ROMS processes two velocity pairs and requires extra scalar passes. The timing record does not isolate the contributions of geometry, memory traffic and arithmetic.</p>
+<h3>7.2 &nbsp; What the timers cover</h3>
+<p class="tight">The rank-zero total starts after MPI startup and stops after output, before teardown. Summing these 56 timers gives <b>1,102.878 s (18 min 23 s)</b>. This is not the Slurm job duration: it omits launcher and environment overhead, external diagnostics, plotting, notebooks and archiving. No single-node baseline or repeated trials were supplied, so neither scaling efficiency nor timing uncertainty can be estimated.</p>
+</main>
+<footer><span>7   ·   Performance on four Stellar AMD nodes</span><span>30 December 2026 &nbsp; · &nbsp; 17 / 34</span></footer>
+</article>
+<article id="p8">
+<main>
+<h2>8   ·   Cost by grid and operation</h2>
+<p>The experiment contains 16 decomposition launches, 10 potential-filter launches and 30 scalar launches. ROMS fits both velocity pairs in one decomposition job per mode and filters both potential pairs together. Its shared times cannot be assigned to either field alone.</p>
+<div class="cap"><b>Table 5.</b> All times in seconds. H and P use the definitions in Table 4. Fit is the Helmholtz phase inside H. Count and S refer to scalar passes only. Kernel sums the direct filter phase across P and S. Dashes mean the mode was not filtered.</div>
+<table class="dense"><thead>
+<tr><th>Dataset</th><th>Mode</th><th>H</th><th>Fit</th><th>P</th><th>Count</th><th>S</th><th>Kernel</th></tr></thead><tbody>
+<tr><td>Analytical</td><td>A→A</td><td>1.928</td><td>1.517</td><td>0.056</td><td>1</td><td>0.084</td><td>0.006</td></tr>
+<tr><td>Analytical</td><td>A→C</td><td>1.697</td><td>1.546</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>Analytical</td><td>C→A</td><td>1.741</td><td>1.539</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>Analytical</td><td>C→C</td><td>1.714</td><td>1.560</td><td>0.122</td><td>4</td><td>0.307</td><td>0.012</td></tr>
+<tr><td>ERA5</td><td>A→A</td><td>13.869</td><td>13.127</td><td>0.781</td><td>1</td><td>0.684</td><td>0.374</td></tr>
+<tr><td>ERA5</td><td>A→C</td><td>15.409</td><td>14.460</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>ERA5</td><td>C→C</td><td>15.198</td><td>14.371</td><td>0.773</td><td>4</td><td>1.697</td><td>0.638</td></tr>
+<tr><td>ROMS</td><td>A→A</td><td>11.038</td><td>9.403</td><td>28.527</td><td>2</td><td>56.794</td><td>82.333</td></tr>
+<tr><td>ROMS</td><td>A→C</td><td>8.262</td><td>6.260</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>ROMS</td><td>C→C</td><td>8.119</td><td>6.283</td><td>50.703</td><td>8</td><td>187.206</td><td>232.739</td></tr>
+<tr><td>MOM6</td><td>A→A</td><td>53.972</td><td>45.744</td><td>16.524</td><td>1</td><td>21.102</td><td>22.516</td></tr>
+<tr><td>MOM6</td><td>C→A</td><td>37.332</td><td>27.658</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>MOM6</td><td>C→C</td><td>37.720</td><td>27.501</td><td>19.382</td><td>4</td><td>38.130</td><td>31.237</td></tr>
+<tr><td>GLORYS</td><td>A→A</td><td>114.867</td><td>110.001</td><td>9.701</td><td>1</td><td>12.965</td><td>14.347</td></tr>
+<tr><td>GLORYS</td><td>A→C</td><td>149.392</td><td>142.897</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td>GLORYS</td><td>C→C</td><td>149.371</td><td>142.960</td><td>11.684</td><td>4</td><td>24.027</td><td>20.806</td></tr></tbody>
+</table>
+<h3>8.1 &nbsp; Cost of reusing a decomposition</h3>
+<p>With matching inputs and saved potentials, a GLORYS C-grid vector filter took 11.684 s. Recomputing its C→C decomposition first would add 149.371 s. For ROMS C the balance was reversed: 50.703 s to filter both pairs and 8.119 s to decompose them. Reuse removes a solve; it does not remove the convolution cost.</p>
+<h3>8.2 &nbsp; Why the control is more than two scalar fields</h3>
+<p>On A, one scalar pass per velocity pair bundles U, V, divergence and curl. On C, the two face arrays, center divergence and corner curl require four different scalar grids. Consequently S is <b>not</b> the cost of component filtering alone. A direct speed comparison of the two scientific methods would require matched, separately timed velocity-only runs.</p>
+<h3>8.3 &nbsp; How much of the runtime is convolution?</h3>
+<p>Direct filtering occupied 84.2% of the filtering launches in aggregate. The fraction ranged from 3.3% on the small analytical grid to 97.5% for ROMS. On the analytical grid, reducing the cost of convolution alone would have little effect on overall runtime.</p>
+<p class="note">The Helmholtz phase took 566.827 s, including 432.808 s in MG solves. The 405.009 s direct filter timer includes a synchronization barrier but excludes the subsequent gather, velocity reconstruction and output.</p>
+</main>
+<footer><span>8   ·   Cost by grid and operation</span><span>30 December 2026 &nbsp; · &nbsp; 18 / 34</span></footer>
+</article>
+<article id="p9">
+<main>
+<h2>9   ·   Absolute error and spatial coverage</h2>
+<p>Relative errors depend on the strength of the filtered derivative. The reference RMS for ROMS barotropic C divergence is only 5.083 × 10<sup>−9</sup> s<sup>−1</sup>. Its 3.6227% potential error corresponds to a smaller absolute RMS than the 0.029995% error for ERA5 C. The percentages answer a different question from the absolute residuals.</p>
+<div class="cap"><b>Table 6.</b> Absolute commutation errors for the methods in Table 2. The reference is the filtered derivative of velocity. Cells are the scored samples. All RMS and peak values are in s⁻¹.</div>
+<table class="compact"><thead>
+<tr><th colspan="4" scope="colgroup">Divergence</th><th colspan="2" scope="colgroup">RMS error</th><th colspan="2" scope="colgroup">Maximum absolute error</th></tr>
+<tr><th scope="col">Field</th><th scope="col">Grid</th><th scope="col">Cells</th><th scope="col">Reference RMS</th><th scope="col">Components</th><th scope="col">Potentials</th><th scope="col">Components</th><th scope="col">Potentials</th></tr></thead><tbody>
+<tr><td>Analytical</td><td>A</td><td>27,136</td><td>6.96e−7</td><td>2.02e−8</td><td>1.08e−10</td><td>1.25e−7</td><td>4.59e−10</td></tr>
+<tr><td>Analytical</td><td>C</td><td>27,136</td><td>6.97e−7</td><td>2.02e−8</td><td>1.79e−10</td><td>1.25e−7</td><td>8.07e−10</td></tr>
+<tr><td>ERA5</td><td>A</td><td>865,440</td><td>3.09e−6</td><td>4.09e−7</td><td>2.21e−9</td><td>5.30e−6</td><td>4.41e−8</td></tr>
+<tr><td>ERA5</td><td>C</td><td>865,440</td><td>3.09e−6</td><td>4.09e−7</td><td>9.26e−10</td><td>5.31e−6</td><td>1.19e−8</td></tr>
+<tr><td>ROMS BT</td><td>A</td><td>838,419</td><td>5.10e−9</td><td>1.91e−10</td><td>3.76e−11</td><td>2.14e−9</td><td>2.54e−10</td></tr>
+<tr><td>ROMS σ</td><td>A</td><td>838,419</td><td>1.13e−7</td><td>1.21e−9</td><td>4.22e−10</td><td>7.94e−9</td><td>1.48e−9</td></tr>
+<tr><td>ROMS BT</td><td>C</td><td>838,419</td><td>5.08e−9</td><td>1.91e−10</td><td>1.84e−10</td><td>2.15e−9</td><td>1.11e−9</td></tr>
+<tr><td>ROMS σ</td><td>C</td><td>838,419</td><td>1.13e−7</td><td>1.21e−9</td><td>5.08e−9</td><td>7.95e−9</td><td>1.28e−8</td></tr>
+<tr><td>MOM6</td><td>A</td><td>3,695,929</td><td>7.08e−8</td><td>8.39e−9</td><td>2.04e−11</td><td>3.95e−8</td><td>2.15e−10</td></tr>
+<tr><td>MOM6</td><td>C</td><td>3,709,829</td><td>7.07e−8</td><td>8.38e−9</td><td>5.86e−11</td><td>3.95e−8</td><td>4.82e−10</td></tr>
+<tr><td>GLORYS</td><td>A</td><td>5,376,712</td><td>6.76e−8</td><td>5.71e−9</td><td>1.42e−11</td><td>6.32e−8</td><td>5.16e−10</td></tr>
+<tr><td>GLORYS</td><td>C</td><td>5,376,712</td><td>6.76e−8</td><td>5.71e−9</td><td>1.77e−11</td><td>6.33e−8</td><td>1.94e−10</td></tr></tbody>
+</table>
+<table class="compact"><thead>
+<tr><th colspan="4" scope="colgroup">Vertical curl</th><th colspan="2" scope="colgroup">RMS error</th><th colspan="2" scope="colgroup">Maximum absolute error</th></tr>
+<tr><th scope="col">Field</th><th scope="col">Grid</th><th scope="col">Cells</th><th scope="col">Reference RMS</th><th scope="col">Components</th><th scope="col">Potentials</th><th scope="col">Components</th><th scope="col">Potentials</th></tr></thead><tbody>
+<tr><td>Analytical</td><td>A</td><td>27,136</td><td>6.96e−7</td><td>2.02e−8</td><td>1.08e−10</td><td>1.25e−7</td><td>4.59e−10</td></tr>
+<tr><td>Analytical</td><td>C</td><td>26,880</td><td>6.98e−7</td><td>1.99e−8</td><td>3.06e−10</td><td>1.21e−7</td><td>1.27e−9</td></tr>
+<tr><td>ERA5</td><td>A</td><td>865,440</td><td>6.84e−6</td><td>1.88e−7</td><td>2.88e−9</td><td>3.08e−6</td><td>6.27e−8</td></tr>
+<tr><td>ERA5</td><td>C</td><td>864,000</td><td>6.84e−6</td><td>1.87e−7</td><td>2.03e−9</td><td>3.02e−6</td><td>2.16e−8</td></tr>
+<tr><td>ROMS BT</td><td>A</td><td>838,419</td><td>2.29e−8</td><td>5.21e−11</td><td>2.52e−11</td><td>8.19e−10</td><td>1.74e−10</td></tr>
+<tr><td>ROMS σ</td><td>A</td><td>838,419</td><td>2.44e−7</td><td>6.88e−10</td><td>5.28e−10</td><td>2.50e−9</td><td>2.53e−9</td></tr>
+<tr><td>ROMS BT</td><td>C</td><td>841,928</td><td>2.29e−8</td><td>5.25e−11</td><td>3.84e−11</td><td>8.22e−10</td><td>3.01e−10</td></tr>
+<tr><td>ROMS σ</td><td>C</td><td>841,928</td><td>2.44e−7</td><td>6.88e−10</td><td>5.88e−10</td><td>2.52e−9</td><td>2.63e−9</td></tr>
+<tr><td>MOM6</td><td>A</td><td>3,695,929</td><td>1.62e−7</td><td>3.16e−9</td><td>3.54e−11</td><td>1.48e−8</td><td>2.42e−10</td></tr>
+<tr><td>MOM6</td><td>C</td><td>3,712,515</td><td>1.62e−7</td><td>3.15e−9</td><td>9.63e−11</td><td>1.48e−8</td><td>6.49e−10</td></tr>
+<tr><td>GLORYS</td><td>A</td><td>5,376,712</td><td>1.61e−7</td><td>1.92e−9</td><td>9.88e−11</td><td>1.81e−8</td><td>2.59e−9</td></tr>
+<tr><td>GLORYS</td><td>C</td><td>5,393,397</td><td>1.61e−7</td><td>1.91e−9</td><td>5.41e−11</td><td>1.79e−8</td><td>6.69e−10</td></tr></tbody>
+</table>
+<p class="note">A single C-grid cell has a center divergence and a corner-based circulation on a different control volume. The two sets of accepted samples can therefore differ in size. The table counts grid samples, not independent observations.</p>
+<h3>9.1 &nbsp; A lower RMS need not mean a lower peak</h3>
+<p>Potential filtering reduced the maximum absolute residual in 21 of the 24 comparisons. For ROMS σ, the peak curl error increased by 1.2% on A and 4.1% on C even though RMS curl error fell on both grids. Applications sensitive to local extrema should examine the maximum alongside the area-weighted statistic.</p>
+</main>
+<footer><span>9   ·   Absolute error and spatial coverage</span><span>30 December 2026 &nbsp; · &nbsp; 19 / 34</span></footer>
+</article>
+<article id="p10">
+<main>
+<h2>10   ·   Discussion and conclusions</h2>
+<h3>10.1 &nbsp; How closely does the implementation commute?</h3>
+<p>At 1,500 km, the Fortran implementation of FlowSieve&nbsp;[<a href="#ref2">2</a>] closely approximates Aluie’s commutation identities&nbsp;[<a href="#ref1">1</a>] for ERA5, GLORYS and MOM6. Across both derivatives and grids, all 12 relative RMS errors are below 0.1% for potential filtering and above 1% for component filtering. Even on the global analytical field without coastlines, relative RMS errors from potential filtering range from 0.0155% to 0.0438%.</p>
+<p>ROMS shows why the two derivatives must be tested separately. For the σ layer on C, filtering potentials improves curl but increases divergence error by a factor of 4.21. The unfiltered eastward velocity fit has an RMS error of only 1.08 × 10⁻¹² m/s. An accurate velocity fit alone therefore does not establish discrete commutation. These results describe one filter diameter and one record per dataset.</p>
+<p>The A and C grids do not represent independent observations. ERA5, GLORYS and ROMS start at centers, whereas MOM6 starts on faces. Comparing the two layouts therefore tests how the implementation handles both the grid transfer and the derivative stencil. It does not establish that one grid is intrinsically more accurate.</p>
+<p>The error percentages in Table 2 cannot be read as percentages of energy lost or gained. In the pressure-work example of Section 1.3, the net effect depends on where the signed divergence error coincides with high or low pressure. An RMS error alone contains no information about that correlation.</p>
+<h3>10.2 &nbsp; Tests that would distinguish possible causes</h3>
+<p><b>Separate the stencil from the data.</b> On the ROMS coordinates, prescribe smooth φ and ψ, generate C faces with the same reconstruction operator, and compare the commutator with and without the fitted decomposition. Vary the grid spacing while holding the physical kernel fixed. This would test whether the error survives removal of the fit.</p>
+<p><b>Separate coastlines from grid geometry.</b> Stratify errors by distance to land, including a group whose full kernel lies over water wherever such points exist. Compare actual and idealized rectilinear metrics on identical manufactured fields. These are proposed controls, not evidence that a particular cause has been established.</p>
+<p><b>Measure scaling separately.</b> Repeat identical launches on one, two and four nodes, with the same node type, rank placement, data and diagnostics. Report medians and variation for each phase and obtain the full job elapsed time from Slurm. This run alone cannot measure speedup.</p>
+<h3>10.3 &nbsp; Data and reproducibility</h3>
+<p class="tight">The analysis uses the archived results&nbsp;[<a href="#ref6">6</a>] of Stellar AMD job 3088163, started 30 December 2026 at 04:44:16 UTC. The compact archive contains settings, solver and filter logs, diagnostic tables and maps. No solver or filter was rerun. The published result tables and run instructions accompany the code. The supplied timing ledger records all 56 launches. Reproducing the external cases requires the original NetCDF records.</p>
+<h3>10.4 &nbsp; Regional data sources</h3>
+<p>The two question marks in Section 3.4 flag missing citations for the regional simulations. The ROMS and MOM6 references describe the models, not the specific runs. The dates, variables and grid sizes come from the supplied NetCDF records.</p>
+</main>
+<footer><span>10   ·   Discussion and conclusions</span><span>30 December 2026 &nbsp; · &nbsp; 20 / 34</span></footer>
+</article>
+<article id="references">
+<main>
+<h2>References</h2><div class="refs">
+<h3>Spherical filtering and numerical methods</h3>
+<p id="ref1"><b>[1]</b> Aluie, H. (2019). <a href="https://doi.org/10.1007/s13137-019-0123-9">Convolutions on the sphere: commutation with differential operators.</a> <i>GEM – International Journal on Geomathematics 10, 9.</i> doi:10.1007/s13137-019-0123-9</p>
+<p id="ref2"><b>[2]</b> Storer, B. A. &amp; Aluie, H. (2023). <a href="https://doi.org/10.21105/joss.04277">FlowSieve: A Coarse-Graining Utility for Geophysical Flows on the Sphere.</a> <i>Journal of Open Source Software 8(84), 4277.</i> doi:10.21105/joss.04277</p>
+<p id="ref3"><b>[3]</b> Teeraratkul, C. &amp; Aluie, H. (2026). <a href="https://arxiv.org/abs/2610.26896">Commutative Coarse-graining on the Sphere.</a> <i>Preprint, arXiv:2610.26896.</i></p>
+<p id="ref4"><b>[4]</b> Arakawa, A. &amp; Lamb, V. R. (1977). <a href="https://doi.org/10.1016/B978-0-12-460817-7.50009-4">Computational design of the basic dynamical processes of the UCLA general circulation model.</a> <i>Methods in Computational Physics 17, 173–265.</i> doi:10.1016/B978-0-12-460817-7.50009-4</p>
+<p id="ref5"><b>[5]</b> Ringler, T. D., Thuburn, J., Klemp, J. B. &amp; Skamarock, W. C. (2010). <a href="https://doi.org/10.1016/j.jcp.2009.12.007">A unified approach to energy conservation and potential vorticity dynamics for arbitrarily-structured C-grids.</a> <i>Journal of Computational Physics 229, 3065–3090.</i> doi:10.1016/j.jcp.2009.12.007</p>
+<p id="ref6"><b>[6]</b> FlowSieve Fortran: implementation, tests and Stellar results. <i>Stellar AMD job 3088163.</i></p>
+<p id="ref7"><b>[7]</b> Balay, S., Gropp, W. D., McInnes, L. C. &amp; Smith, B. F. (1997). <a href="https://doi.org/10.1007/978-1-4612-1986-6_8">Efficient management of parallelism in object-oriented numerical software libraries.</a> <i>Modern Software Tools for Scientific Computing, 163–202.</i> doi:10.1007/978-1-4612-1986-6_8</p>
+<p id="ref8"><b>[8]</b> Aluie, H., Hecht, M. &amp; Vallis, G. K. (2018). <a href="https://doi.org/10.1175/JPO-D-17-0100.1">Mapping the energy cascade in the North Atlantic Ocean: The coarse-graining approach.</a> <i>Journal of Physical Oceanography 48, 225–244.</i> doi:10.1175/JPO-D-17-0100.1</p>
+<h3>Reanalyses and ocean models</h3>
+<p id="ref9"><b>[9]</b> Hersbach, H. et al. (2020). <a href="https://doi.org/10.1002/qj.3803">The ERA5 global reanalysis.</a> <i>Quarterly Journal of the Royal Meteorological Society 146, 1999–2049.</i> doi:10.1002/qj.3803</p>
+<p id="ref10"><b>[10]</b> Copernicus Climate Change Service. <a href="https://doi.org/10.24381/cds.adbb2d47">ERA5 hourly data on single levels from 1940 to present.</a> <i>Climate Data Store, dataset.</i> doi:10.24381/cds.adbb2d47</p>
+<p id="ref11"><b>[11]</b> Lellouche, J.-M. et al. (2021). <a href="https://doi.org/10.3389/feart.2021.698876">The Copernicus Global 1/12° Oceanic and Sea Ice GLORYS12 Reanalysis.</a> <i>Frontiers in Earth Science 9, 698876.</i> doi:10.3389/feart.2021.698876</p>
+<p id="ref12"><b>[12]</b> Copernicus Marine Service. <a href="https://doi.org/10.48670/moi-00021">Global Ocean Physics Reanalysis.</a> <i>GLORYS12V1.</i> doi:10.48670/moi-00021</p>
+<p id="ref13"><b>[13]</b> Shchepetkin, A. F. &amp; McWilliams, J. C. (2005). <a href="https://doi.org/10.1016/j.ocemod.2004.08.002">The regional oceanic modeling system (ROMS): a split-explicit, free-surface, topography-following-coordinate oceanic model.</a> <i>Ocean Modelling 9, 347–404.</i> doi:10.1016/j.ocemod.2004.08.002</p>
+<p id="ref14"><b>[14]</b> Adcroft, A. et al. (2019). <a href="https://doi.org/10.1029/2019MS001726">The GFDL Global Ocean and Sea Ice Model OM4.0: Model description and simulation features.</a> <i>Journal of Advances in Modeling Earth Systems 11, 3167–3211.</i> doi:10.1029/2019MS001726</p>
+<p id="ref15"><b>[15]</b> MOM6 developers. <a href="https://mom6.readthedocs.io/en/main/Discrete_Grids.html">Discrete Horizontal and Vertical Grids.</a> <i>MOM6 documentation, horizontal staggering and indexing.</i></p>
+<h3>Computing resources and software</h3>
+<p id="ref16"><b>[16]</b> Princeton Research Computing. <a href="https://researchcomputing.princeton.edu/systems/stellar">Stellar.</a> <i>System documentation, AMD and Intel partitions.</i></p>
+<p id="ref17"><b>[17]</b> Gabriel, E. et al. (2004). <a href="https://www.open-mpi.org/papers/euro-pvmmpi-2004-overview/">Open MPI: Goals, concept, and design of a next generation MPI implementation.</a> <i>EuroPVM/MPI, 97–104.</i></p>
+<p id="ref18"><b>[18]</b> NSF Unidata. <a href="https://doi.org/10.5065/D6H70CW6">Network Common Data Form (netCDF).</a> <i>Software and data access libraries.</i> doi:10.5065/D6H70CW6</p>
+</div>
+</main>
+<footer><span>References</span><span>30 December 2026 &nbsp; · &nbsp; 21 / 34</span></footer>
+</article>
+<article id="H7">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H7</b></div>
+<h2>Analytical harmonic &nbsp; A → A</h2>
+<p class="note">Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="Analytical harmonic, A → A. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/analytical_AtoA_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="Analytical harmonic, A → A. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/analytical_AtoA_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>2.462 × 10<sup>−13</sup></td><td>2.286 × 10<sup>−13</sup></td><td>1.886 × 10<sup>−21</sup></td><td>1.879 × 10<sup>−21</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H7</span><span>30 December 2026 &nbsp; · &nbsp; 22 / 34</span></footer>
+</article>
+<article id="H8">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H8</b></div>
+<h2>ERA5 wind &nbsp; A → A</h2>
+<p class="note">Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ERA5 wind, A → A. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/era5_AtoA_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(789 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1500 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(789 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1500 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ERA5 wind, A → A. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/era5_AtoA_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>4.942 × 10<sup>−12</sup></td><td>4.760 × 10<sup>−12</sup></td><td>4.370 × 10<sup>−19</sup></td><td>5.129 × 10<sup>−19</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H8</span><span>30 December 2026 &nbsp; · &nbsp; 23 / 34</span></footer>
+</article>
+<article id="H9">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H9</b></div>
+<h2>GLORYS currents &nbsp; A → A</h2>
+<p class="note">Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="GLORYS currents, A → A. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/glorys_AtoA_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="GLORYS currents, A → A. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/glorys_AtoA_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>3.725 × 10<sup>−13</sup></td><td>3.525 × 10<sup>−13</sup></td><td>8.305 × 10<sup>−20</sup></td><td>2.605 × 10<sup>−20</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H9</span><span>30 December 2026 &nbsp; · &nbsp; 24 / 34</span></footer>
+</article>
+<article id="H10">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H10</b></div>
+<h2>ROMS barotropic flow &nbsp; A → A</h2>
+<p class="note">Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ROMS barotropic flow, A → A. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/roms_AtoA_barotropic_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(800 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1522 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(800 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1522 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ROMS barotropic flow, A → A. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/roms_AtoA_barotropic_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>7.199 × 10<sup>−14</sup></td><td>8.148 × 10<sup>−14</sup></td><td>5.021 × 10<sup>−21</sup></td><td>3.391 × 10<sup>−21</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H10</span><span>30 December 2026 &nbsp; · &nbsp; 25 / 34</span></footer>
+</article>
+<article id="H11">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H11</b></div>
+<h2>ROMS sigma layer &nbsp; A → A</h2>
+<p class="note">Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ROMS sigma layer, A → A. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/roms_AtoA_sigma_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ROMS sigma layer, A → A. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/roms_AtoA_sigma_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>1.577 × 10<sup>−13</sup></td><td>1.655 × 10<sup>−13</sup></td><td>1.872 × 10<sup>−19</sup></td><td>7.828 × 10<sup>−20</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H11</span><span>30 December 2026 &nbsp; · &nbsp; 26 / 34</span></footer>
+</article>
+<article id="H12">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H12</b></div>
+<h2>MOM6 surface currents &nbsp; A → A</h2>
+<p class="note">Both input components are sampled at centers. The conservative centered differences act directly on the two reconstructed parts.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="MOM6 surface currents, A → A. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/mom6_AtoA_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(65 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(783 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1501 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(65 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(783 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1501 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="MOM6 surface currents, A → A. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/mom6_AtoA_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(63 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(788 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(63 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(788 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>1.909 × 10<sup>−13</sup></td><td>1.623 × 10<sup>−13</sup></td><td>1.138 × 10<sup>−18</sup></td><td>8.631 × 10<sup>−19</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H12</span><span>30 December 2026 &nbsp; · &nbsp; 27 / 34</span></footer>
+</article>
+<article id="H13">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H13</b></div>
+<h2>Analytical harmonic &nbsp; A → C</h2>
+<p class="note">The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="Analytical harmonic, A → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/analytical_AtoC_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="Analytical harmonic, A → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/analytical_AtoC_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>1.249 × 10<sup>−13</sup></td><td>1.891 × 10<sup>−13</sup></td><td>9.207 × 10<sup>−22</sup></td><td>6.534 × 10<sup>−22</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H13</span><span>30 December 2026 &nbsp; · &nbsp; 28 / 34</span></footer>
+</article>
+<article id="H14">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H14</b></div>
+<h2>ERA5 wind &nbsp; A → C</h2>
+<p class="note">The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ERA5 wind, A → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/era5_AtoC_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ERA5 wind, A → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/era5_AtoC_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>5.035 × 10<sup>−12</sup></td><td>3.590 × 10<sup>−12</sup></td><td>2.605 × 10<sup>−19</sup></td><td>1.619 × 10<sup>−20</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H14</span><span>30 December 2026 &nbsp; · &nbsp; 29 / 34</span></footer>
+</article>
+<article id="H15">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H15</b></div>
+<h2>GLORYS currents &nbsp; A → C</h2>
+<p class="note">The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="GLORYS currents, A → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/glorys_AtoC_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="GLORYS currents, A → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/glorys_AtoC_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>4.583 × 10<sup>−13</sup></td><td>6.302 × 10<sup>−13</sup></td><td>1.039 × 10<sup>−19</sup></td><td>7.874 × 10<sup>−22</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H15</span><span>30 December 2026 &nbsp; · &nbsp; 30 / 34</span></footer>
+</article>
+<article id="H16">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H16</b></div>
+<h2>ROMS barotropic flow &nbsp; A → C</h2>
+<p class="note">The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ROMS barotropic flow, A → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/roms_AtoC_barotropic_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(800 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1522 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(800 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1522 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ROMS barotropic flow, A → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/roms_AtoC_barotropic_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>1.057 × 10<sup>−13</sup></td><td>9.128 × 10<sup>−14</sup></td><td>2.535 × 10<sup>−20</sup></td><td>1.800 × 10<sup>−22</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H16</span><span>30 December 2026 &nbsp; · &nbsp; 31 / 34</span></footer>
+</article>
+<article id="H17">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H17</b></div>
+<h2>ROMS sigma layer &nbsp; A → C</h2>
+<p class="note">The targets are velocities interpolated to faces before fitting. The error therefore measures the fit on faces, not interpolation error relative to the original centers.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="ROMS sigma layer, A → C. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/roms_AtoC_sigma_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(796 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1514 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="ROMS sigma layer, A → C. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/roms_AtoC_sigma_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>1.428 × 10<sup>−12</sup></td><td>1.068 × 10<sup>−12</sup></td><td>4.317 × 10<sup>−20</sup></td><td>2.674 × 10<sup>−21</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H17</span><span>30 December 2026 &nbsp; · &nbsp; 32 / 34</span></footer>
+</article>
+<article id="H18">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H18</b></div>
+<h2>Analytical harmonic &nbsp; C → A</h2>
+<p class="note">The solver fits faces, then transfers the split to centers. The centered derivative need not preserve the cancellation obtained by summing fluxes on the original faces.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="Analytical harmonic, C → A. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/analytical_CtoA_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(78 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(78 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(792 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1507 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="Analytical harmonic, C → A. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/analytical_CtoA_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(76 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(76 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(801 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>1.244 × 10<sup>−13</sup></td><td>1.338 × 10<sup>−13</sup></td><td>6.521 × 10<sup>−10</sup></td><td>1.103 × 10<sup>−21</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H18</span><span>30 December 2026 &nbsp; · &nbsp; 33 / 34</span></footer>
+</article>
+<article id="H19">
+<main>
+<div class="cap"><b>Appendix A: additional Helmholtz tests &nbsp; / &nbsp; Plate H19</b></div>
+<h2>MOM6 surface currents &nbsp; C → A</h2>
+<p class="note">The solver fits faces, then transfers the split to centers. The centered derivative need not preserve the cancellation obtained by summing fluxes on the original faces.</p>
+<figure>
+<div class="panels"><img width="2177" height="901" loading="lazy" alt="MOM6 surface currents, C → A. Velocity (m/s). Rows: eastward and northward. Columns: input on the comparison grid, sum of the two reconstructed parts, and sum minus input. The error uses its own color scale." src="figures/mom6_CtoA_velocity_reconstruction.jpg"><svg aria-hidden="true" viewBox="0 0 2177 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(65 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">a</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(783 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">b</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1501 91)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">c</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(65 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">d</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(783 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">e</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(1501 526)">
+<rect width="50" height="50" fill="#000"/>
+<text x="25.0" y="36.5" style="font:bold 39.5px Arial,sans-serif;fill:white;text-anchor:middle">f</text></g>
+</svg></div><figcaption><b>Velocity (m/s).</b> <b>(a)</b> Input eastward velocity. <b>(b)</b> Reconstructed eastward velocity. <b>(c)</b> Eastward error, <b>(b)</b> minus <b>(a)</b>.<br><b>(d)</b> Input northward velocity. <b>(e)</b> Reconstructed northward velocity. <b>(f)</b> Northward error, <b>(e)</b> minus <b>(d)</b>.</figcaption></figure>
+<figure>
+<div class="panels derivatives"><img width="1452" height="901" loading="lazy" alt="MOM6 surface currents, C → A. Derivative checks (s⁻¹). Top: input divergence and divergence of the divergence-free part. Bottom: input vertical curl and curl of the curl-free part. Read each color bar separately." src="figures/mom6_CtoA_decomposed_field_diagnostics.jpg"><svg aria-hidden="true" viewBox="0 0 1452 901">
+<g class="panel-tag" aria-hidden="true" transform="translate(63 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">g</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(788 89)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">h</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(63 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">i</text></g>
+<g class="panel-tag" aria-hidden="true" transform="translate(788 524)">
+<rect width="36" height="36" fill="#000"/>
+<text x="18.0" y="26.28" style="font:bold 28.4px Arial,sans-serif;fill:white;text-anchor:middle">j</text></g>
+</svg></div><figcaption><b>Derivative checks (s⁻¹).</b> <b>(g)</b> Input divergence. <b>(h)</b> Divergence of the divergence-free velocity.<br><b>(i)</b> Input vertical curl. <b>(j)</b> Vertical curl of the curl-free velocity. Each panel has its own color scale.</figcaption></figure>
+<table><thead>
+<tr><th>RMS u error (m/s)</th><th>RMS v error (m/s)</th><th>RMS D<sub>ψ</sub> (s⁻¹)</th><th>RMS Z<sub>φ</sub> (s⁻¹)</th></tr></thead><tbody>
+<tr><td>2.836 × 10<sup>−13</sup></td><td>1.930 × 10<sup>−13</sup></td><td>8.381 × 10<sup>−7</sup></td><td>2.550 × 10<sup>−18</sup></td></tr></tbody>
+</table>
+</main>
+<footer><span>Appendix A · H19</span><span>30 December 2026 &nbsp; · &nbsp; 34 / 34</span></footer>
+</article>
+</body></html>

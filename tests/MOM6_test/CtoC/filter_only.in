@@ -1,0 +1,83 @@
+! Reload the saved CtoC potentials. Run from this directory.
+&paths
+InputPath = '../INPUT'
+OutputPath = './OUTPUT'
+/
+
+&grid
+grid_type = 'C'
+domain_type = 'regional'
+coordinate_units = 'degrees'
+longitude_name = 'xh'
+latitude_name = 'yh'
+/
+
+&fieldCounts
+num_of_files_to_read = 1
+num_of_scalar2D_fields_to_read = 0
+num_of_scalar3D_fields_to_read = 0
+num_of_vector2D_fields_to_read = 1
+num_of_vector3D_fields_to_read = 0
+/
+
+&coordinates
+timevar_name = 'time'
+vertdim_name = 'level'
+vertical_axis_type = 'none'
+/
+
+&operations
+do_land_fill = .true.
+do_helmholtz = .false.
+do_filtering = .true.
+verbose = .true.
+/
+
+&solver
+output_grid = 'C'
+ncoarse_levels = 0
+/
+
+&runtime
+filter_kernel = 'tanh'
+filter_transition = 'auto'
+nfilter = 1
+num_iti_laplace_smooth = 0
+/
+
+&fileList
+list_filenames = 'MOM6_ocean_out_test.nc'
+/
+
+&scalar2DList
+/
+
+&scalar3DList
+/
+
+&vector2DList
+list_vector2DX_fieldsNames = 'SSU'
+list_vector2DY_fieldsNames = 'SSV'
+vector2DX_xcoord_names = 'xq'
+vector2DX_ycoord_names = 'yh'
+vector2DY_xcoord_names = 'xh'
+vector2DY_ycoord_names = 'yq'
+/
+
+&vector3DList
+/
+
+&filterLenList
+list_filterLength = 1500
+/
+
+&fillList
+vector2DX_fill_method = 'zero'
+vector2DX_fill_value = 0d0
+vector2DY_fill_method = 'zero'
+vector2DY_fill_value = 0d0
+vector3DX_fill_method = 'zero'
+vector3DX_fill_value = 0d0
+vector3DY_fill_method = 'zero'
+vector3DY_fill_value = 0d0
+/
