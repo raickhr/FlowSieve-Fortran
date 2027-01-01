@@ -1,7 +1,7 @@
 # Slurm production runs on Gaea C6 and Stellar AMD
 
 From the repository root, prepare the [four NetCDF inputs](README.md)
-and [test environment](../source/Running.md#prepare-the-runtime) once.
+and [test environment](https://newcoarsegraining.readthedocs.io/en/latest/Running.html#prepare-the-runtime) once.
 Build for the target machine before submitting. Both runners use the
 [same suite and report checks](common/run_scripts/run_hpc_suite.sh).
 Run each script once, not under an outer `srun`.
@@ -14,7 +14,7 @@ overriding any values inherited from your shell.
 
 ## Gaea C6
 
-Follow the [C6 PETSc setup](../source/Building-this-code.md#build-petsc-on-gaea-c6).
+Follow the [C6 PETSc setup](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html#build-petsc-on-gaea-c6).
 On the login node, run the [one-time setup](../scripts/setup_gaea_conda.sh)
 from the repository root. It loads `miniforge3`, creates `mpiNetCDF`
 (or installs missing dependencies into an existing environment) using

@@ -38,7 +38,7 @@ directory, with no grid-pair subdirectory. It runs separately.
 
 ## Run a case
 
-See the [ERA5 and GLORYS walkthrough](../source/Filtering-Examples.md)
+See the [ERA5 and GLORYS walkthrough](https://newcoarsegraining.readthedocs.io/en/latest/Filtering-Examples.html)
 for input requirements, commands and example maps. The
 [four-node benchmark](../reports/stellar-3088163/README.md) covers all cases.
 
@@ -227,8 +227,8 @@ a rising percentage need not imply a larger absolute error.
 
 ## Running the production suite
 
-After [building FlowSieve](../source/Building-this-code.md) and
-[preparing Conda and MPI](../source/Running.md#prepare-the-runtime), place
+After [building FlowSieve](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html) and
+[preparing Conda and MPI](https://newcoarsegraining.readthedocs.io/en/latest/Running.html#prepare-the-runtime), place
 the four local NetCDF inputs in the paths above. From the repository root,
 choose the runner matching your build:
 
@@ -269,7 +269,7 @@ land and added rows, not a coastal boundary condition. Diagnostics use the
 prepared `ocean_mask` (both neighbors wet on faces), not the solver's global
 mask. Keep the prepared A input alongside the C input for diagnostics.
 
-See [Running](../source/Running.md) for environment settings, diagnostics,
+See [Running](https://newcoarsegraining.readthedocs.io/en/latest/Running.html) for environment settings, diagnostics,
 and comparison notebooks. The production launchers put generated notebook
 copies and text reports in `build/tests/<case>/` and NetCDF header dumps
 in `build/tests/<case>/<mode>/`. Source notebooks stay with the Python tools.

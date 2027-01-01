@@ -13,7 +13,7 @@ The exception was ROMS sigma on the C grid: **4.4793%** for potentials and
 **1.0635%** for components. These results describe this run, not a general
 accuracy bound.
 
-See the [ERA5 and GLORYS maps](../../source/Filtering-Examples.md) and the
+See the [ERA5 and GLORYS maps](https://newcoarsegraining.readthedocs.io/en/latest/Filtering-Examples.html) and the
 [Stellar run and verification instructions](../../tests/HPC.md).
 The tables below summarize the checked archive `stellar-3088163.MxaUeCoq.zip`.
 

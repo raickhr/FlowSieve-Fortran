@@ -1,10 +1,10 @@
 # FlowSieve Fortran
 
-[Documentation](source/) ·
+[Documentation](https://newcoarsegraining.readthedocs.io/en/latest/) ·
 [Scientific report](https://newcoarsegraining.readthedocs.io/en/latest/stellar/FlowSieve-Stellar.html) ·
-[Vector filtering](source/About-Coarse-Graining.md) ·
-[Solver equations](source/About-this-code.md#helmholtz-solvers-and-differentiation-operators) ·
-[Namelist reference](source/Configuration.md)
+[Vector filtering](https://newcoarsegraining.readthedocs.io/en/latest/About-Coarse-Graining.html) ·
+[Solver equations](https://newcoarsegraining.readthedocs.io/en/latest/About-this-code.html#helmholtz-solvers-and-differentiation-operators) ·
+[Namelist reference](https://newcoarsegraining.readthedocs.io/en/latest/Configuration.html)
 
 FlowSieve Fortran filters ocean currents and atmospheric winds on the
 sphere. Its goal is **vector filtering that commutes with spatial
@@ -32,7 +32,7 @@ the vector filter:
 Commutation is exact in the continuous theory on the full sphere for a
 fixed kernel that depends only on angular distance. On a numerical grid,
 quadrature, discrete derivatives and boundaries can leave a residual.
-The [ERA5 and GLORYS examples](source/Filtering-Examples.md) measure that
+The [ERA5 and GLORYS examples](https://newcoarsegraining.readthedocs.io/en/latest/Filtering-Examples.html) measure that
 residual and compare it with filtering the two velocity components directly.
 
 ## Grids and solvers
@@ -53,24 +53,24 @@ locations. The reader also accepts older files containing only the computational
 ## Build and run
 
 Clone with `--recurse-submodules` to include the build tools. Follow the
-[build guide](source/Building-this-code.md)
+[build guide](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html)
 for the compiler, MPI, NetCDF-Fortran and PETSc setup, then
-[prepare the test environment](source/Running.md#prepare-the-runtime).
+[prepare the test environment](https://newcoarsegraining.readthedocs.io/en/latest/Running.html#prepare-the-runtime).
 
 For a **build only**, run the command for your machine from the repository
 root. Run `make clean` first when switching compilers or flags.
 
 | Machine | Command | Build and test environment |
 | --- | --- | --- |
-| [Kumo](source/Building-this-code.md#kumo-at-whoi) | `./build_in_kumo.sh` | [kumo-whoi-env.sh](config/kumo-whoi-env.sh) |
-| [macOS](source/Building-this-code.md#macos-with-homebrew) | `./build_in_macos.sh` | [macos-env.sh](config/macos-env.sh) |
-| [Stellar AMD login node](source/Building-this-code.md#stellar-amd-gcc--open-mpi) | `./build_in_stellar.sh` (clean build) | [stellar-amd-env.sh](config/stellar-amd-env.sh) |
-| [Gaea C6](source/Building-this-code.md#gaea-c6-intel-classic-cray-mpich) | `./build_in_gaea.sh` | [gaea-c6-env.sh](config/gaea-c6-env.sh) |
+| [Kumo](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html#kumo-at-whoi) | `./build_in_kumo.sh` | [kumo-whoi-env.sh](config/kumo-whoi-env.sh) |
+| [macOS](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html#macos-with-homebrew) | `./build_in_macos.sh` | [macos-env.sh](config/macos-env.sh) |
+| [Stellar AMD login node](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html#stellar-amd-gcc-open-mpi) | `./build_in_stellar.sh` (clean build) | [stellar-amd-env.sh](config/stellar-amd-env.sh) |
+| [Gaea C6](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html#gaea-c6-intel-classic-cray-mpich) | `./build_in_gaea.sh` | [gaea-c6-env.sh](config/gaea-c6-env.sh) |
 
-Export [installation overrides](source/Building-this-code.md#2-choose-one-compiler-environment)
+Export [installation overrides](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html#choose-one-compiler-environment)
 before building and running. No edits to the templates are needed.
 
-On Gaea C6, [build PETSc](source/Building-this-code.md#build-petsc-on-gaea-c6)
+On Gaea C6, [build PETSc](https://newcoarsegraining.readthedocs.io/en/latest/Building-this-code.html#build-petsc-on-gaea-c6)
 with the same Cray modules before building FlowSieve. Before the first
 test job, run [the Miniforge setup](scripts/setup_gaea_conda.sh) on the
 login node to install `mpiNetCDF`.
@@ -107,8 +107,8 @@ for batch submission, scratch staging and compact report verification.
 On any HPC, run `./zip_outputs_hpc.sh` to
 [transfer all case outputs](tests/HPC.md#transfer-full-outputs-from-any-hpc).
 The run guide explains
-[where to find the reports](source/Running.md#notebook-reports-and-local-files)
-and [how to interpret the diagnostics](source/Running.md#interpret-the-diagnostics).
+[where to find the reports](https://newcoarsegraining.readthedocs.io/en/latest/Running.html#notebook-reports-and-local-files)
+and [how to interpret the diagnostics](https://newcoarsegraining.readthedocs.io/en/latest/Running.html#interpret-the-diagnostics).
 
 To **reuse existing decompositions**, run `make filtering-production-test`.
 The Fortran executable filters the saved potentials with `filter_only.in`
@@ -122,9 +122,9 @@ and diameter overrides.
   compare divergence and curl errors on A and C grids, inspect all 19
   Helmholtz reconstructions and review timings on four Stellar AMD nodes.
   [Report source and figures](reports/stellar-3088163/paper/).
-- [ERA5 and GLORYS decompositions](source/Examples.md): velocity components,
+- [ERA5 and GLORYS decompositions](https://newcoarsegraining.readthedocs.io/en/latest/Examples.html): velocity components,
   reconstruction errors and derivative checks.
-- [Filtering ERA5 winds and GLORYS currents](source/Filtering-Examples.md):
+- [Filtering ERA5 winds and GLORYS currents](https://newcoarsegraining.readthedocs.io/en/latest/Filtering-Examples.html):
   reproduce the 1,500 km comparison and read the divergence and curl maps.
 - [Four-node Stellar results](reports/stellar-3088163/README.md):
   reconstruction and commutation errors for all five datasets, with CSVs.
